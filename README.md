@@ -83,13 +83,13 @@
 
 ### 直接使用（推荐）
 
-仓库的 [`dist/1.3.0/`](dist/1.3.0) 目录提供预构建产物（GitHub Releases 在发布后同步附带同名文件）：
+仓库的 [`dist/1.3.0/`](dist/1.3.0) 目录提供预构建产物，[GitHub Release v1.3.0](https://github.com/Atelier-Official/Octant/releases/tag/v1.3.0) 同步附带全部正式构件、校验清单、SBOM、LICENSE 与 NOTICE：
 
 - `Octant-1.3.0-mc1.21.jar` / `Octant-1.3.0-mc26.jar`：安装到服务端 `plugins/` 的内核构件（按服务端版本**二选一**）
 - `octant-api-1.3.0.jar`（及 `-sources` / `-javadoc`）：供下游插件编译使用，根 [`libs/`](libs) 目录同步提供
 - `Octant-1.3.0-libs.zip`：离线依赖库包（SQLite JDBC / MySQL Connector/J 及 `manifest.yml`），断网服可放到 `plugins/Octant/offline-libs.zip`
 - `octant-lint-1.3.0.jar` / `octant-bench-1.3.0.jar`：纯 JVM 工具，`java -jar` 运行，不装进 `plugins/`
-- `SHA256SUMS.txt`：发布物 SHA-256 清单；`dev/`：验收探针，**不要安装到正式服**
+- `SHA256SUMS.txt`：正式发布物 SHA-256 清单；`dev/`：验收探针（仅仓库保留，**不要安装到正式服**，Release 不附带）
 
 1. 将对应版本线的内核 jar 放入服务端 `plugins/` 目录。
 2. 启动服务端，首次启动会生成 `plugins/Octant/octant.yml`、`modules/*.yml` 等配置。
