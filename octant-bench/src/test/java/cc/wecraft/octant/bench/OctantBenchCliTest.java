@@ -55,7 +55,7 @@ class OctantBenchCliTest {
         CliResult help = runCli("--help");
         assertEquals(0, help.code());
         assertTrue(help.stderr().isEmpty());
-        assertTrue(help.stdout().contains("octant-bench 1.3.0"));
+        assertTrue(help.stdout().contains("octant-bench 1.4.0"));
         assertTrue(help.stdout().contains("用法："));
         for (String name : RESULT_NAMES) {
             assertTrue(help.stdout().contains(name), "帮助缺少用例 " + name);
@@ -64,7 +64,7 @@ class OctantBenchCliTest {
 
         CliResult version = runCli("--version");
         assertEquals(0, version.code());
-        assertEquals("octant-bench 1.3.0\n", version.stdout());
+        assertEquals("octant-bench 1.4.0\n", version.stdout());
         assertTrue(version.stderr().isEmpty());
     }
 
@@ -111,7 +111,7 @@ class OctantBenchCliTest {
                 "environment", "results", "checks"), report.keySet());
         assertEquals(1, report.get("schemaVersion"));
         assertEquals("octant-bench", report.get("tool"));
-        assertEquals("1.3.0", report.get("version"));
+        assertEquals("1.4.0", report.get("version"));
         assertEquals(Boolean.TRUE, report.get("ok"));
         assertEquals(List.of(), report.get("failures"));
         assertEquals(cleanRoot().toString(), report.get("root"));
@@ -214,7 +214,7 @@ class OctantBenchCliTest {
         assertEquals(0, result.code(), result.stderr());
         assertTrue(result.stderr().isEmpty());
         String text = result.stdout();
-        assertTrue(text.startsWith("octant-bench 1.3.0\nstatus: OK\n"), text);
+        assertTrue(text.startsWith("octant-bench 1.4.0\nstatus: OK\n"), text);
         assertTrue(text.contains("warmupRounds=1, rounds=2, targetSampleMs=25"));
         assertTrue(text.contains("checks:"));
         assertTrue(text.contains("dataCodec.payloadBytes=233"));

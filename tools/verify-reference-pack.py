@@ -5,7 +5,7 @@
   1. `octant-lint.py lint --strict --json`：0 ERROR / 0 WARNING；lint 同时覆盖
      recipes/*.yml 与 resourcepack/manifest.yml 及其资源包文件（10 个配置文件、
      5 条配方、5 件资产）；
-  2. 6 个技能（三职业各 E/Q）的 `simulate --json` 数值、事件、时间线、分支与失败码断言；
+  2. 7 个技能（三职业各 E/Q + 1 个 `timeline` 演出演示 `astral/resonance`）的 `simulate --json` 数值、事件、时间线、分支与失败码断言；
   3. 3 条动画时间线的 `--animation-step 5` 采样断言；
   4. `recipes/reference.yml` 配方结构、金额/概率/品质、与资产清单的交叉引用；
   5. `resourcepack/manifest.yml` v1 清单、5 件资产的三条派生路径、JSON 模型引用、
@@ -44,6 +44,7 @@ EXPECTED_SKILLS = [
     "warden/oathwall",
     "astral/starfire",
     "astral/meteor",
+    "astral/resonance",
     "ranger/pierce",
     "ranger/thornvolley",
 ]
@@ -832,6 +833,38 @@ def check_simulations(root: pathlib.Path, v: Checker, run_animations: bool = Tru
     if d:
         v.eq(_event_types(d), ["fail"], "meteor-blocked.eventTypes")
         v.check("星能或目标不足" in (d.get("message") or ""), "meteor-blocked.message text")
+    # 3b. astral/resonance：timeline 阶段逐帧绑定 astral_meteor 非循环时间线（radius/height）
+    d = expect("resonance", "astral/resonance", ["--targets", "2"], 0,
+               {"success": True, "failure": "NONE", "hits": 2, "energyCost": 30, "cooldownTicks": 240,
+                "cooldownSet": True, "damageDealt": 8, "healDone": 0})
+    if d:
+        v.eq(_ticks(d), [0, 50], "resonance.ticks")
+        v.eq(d.get("energy"), {"initial": 100, "cost": 30, "remaining": 70}, "resonance.energy")
+        v.eq(_event_types(d, 0), ["timeline", "sound"], "resonance.tick0.events")
+        v.eq(_event_types(d, 50), ["sound", "damage", "damage", "actionbar"], "resonance.tick50.events")
+        tl = _events(d, "timeline")
+        if tl:
+            v.eq((tl[0].get("animation"), tl[0].get("preset"), tl[0].get("every"), tl[0].get("bindings"),
+                  tl[0].get("emissions"), tl[0].get("ticks")),
+                 ("octant:astral_meteor", "octant:astral-meteor", 5, 2, 11, 50), "resonance.timeline.fields")
+        sounds = _events(d, "sound")
+        if sounds:
+            v.eq([(s.get("key"), s.get("volume"), s.get("pitch"), s.get("timeline")) for s in sounds],
+                 [("entity.blaze.shoot", 1.0, 0.8, "octant:astral_meteor"),
+                  ("entity.generic.explode", 1.0, 1.0, "octant:astral_meteor")],
+                 "resonance.sound.fields")
+        else:
+            v.check(False, "resonance.sound.fields missing sound events")
+        v.eq([t.get("health") for t in d.get("targets", [])], [16, 16], "resonance.targets.health")
+        trace = d.get("trace") or []
+        v.check("timeline animation=octant:astral_meteor preset=octant:astral-meteor bindings=2 every=5 ticks=50 sounds=2"
+                in trace, "resonance.trace.timelineStart")
+        v.check("timeline sound key=entity.blaze.shoot tick=0 volume=1.0 pitch=0.8" in trace,
+                "resonance.trace.soundTick0")
+        v.check("timeline sound key=entity.generic.explode tick=50 volume=1.0 pitch=1.0" in trace,
+                "resonance.trace.soundTick50")
+        v.check("timeline finished animation=octant:astral_meteor ticks=50" in trace,
+                "resonance.trace.timelineFinished")
     # 4. ranger/pierce threshold + volley branches/failures
     d = expect("pierce-low", "ranger/pierce", ["--target-hp", "8"], 0,
                {"success": True, "failure": "NONE", "hits": 1, "energyCost": 14, "cooldownTicks": 40,
@@ -979,7 +1012,7 @@ def verify_pack(root: pathlib.Path, v: Checker) -> dict:
         v.eq(lint.get("errors"), 0, "lint.errors")
         v.eq(lint.get("warnings"), 0, "lint.warnings")
         v.eq(lint.get("files"), 10, "lint.files")
-        v.eq(lint.get("skills"), 6, "lint.skills")
+        v.eq(lint.get("skills"), 7, "lint.skills")
         v.eq(lint.get("animations"), 3, "lint.animations")
         v.eq(lint.get("presets"), 11, "lint.presets")
         v.eq(lint.get("recipes"), 5, "lint.recipes")
@@ -1044,11 +1077,11 @@ def verify_logs(paths: list[pathlib.Path], expected: int, v: Checker,
         ("Done", r"Done \([0-9.]+s\)!"),
         ("Config loaded", r"Config loaded: 17/17 module\(s\) enabled in octant\.yml"),
         ("Octant ready", r"Octant ready: 17 module\(s\)"),
-        ("Action skills loaded", r"Action skills loaded: 6 ok, 0 failed"),
-        ("Action module enabled", r"Action module enabled: 6 skill\(s\), 23 stage\(s\)"),
+        ("Action skills loaded", r"Action skills loaded: 7 ok, 0 failed"),
+        ("Action module enabled", r"Action module enabled: 7 skill\(s\), 24 stage\(s\)"),
         ("Animation module enabled", anim_marker),
         ("Craft recipes", r"Craft module enabled: recipes=5, .*config-recipes=5, problems=0, stations=\d+, journal="),
-        ("ProbeAlpha enabled", r"\[ProbeAlpha\] Enabling ProbeAlpha v1\.3\.0"),
+        ("ProbeAlpha enabled", r"\[ProbeAlpha\] Enabling ProbeAlpha v1\.4\.0"),
     ]
     if probe_fixtures:
         markers.append(("Animation probe", r"\[ProbeAlpha\] Animation probe: passed=true"))
@@ -1240,6 +1273,37 @@ def self_test(base_root: pathlib.Path) -> int:
         dst = pack_copy("lint-bad-texture")
         (dst / "resourcepack/assets/reference/textures/item/star_essence.png").write_bytes(b"not a png")
         lint_negative("lint-bad-texture", dst, "TEXTURE_INVALID_PNG")
+
+        dst = pack_copy("lint-timeline-loop")
+        af = dst / "animations/reference.yml"
+        af.write_text(af.read_text(encoding="utf-8").replace(
+            "  astral_meteor:\n    duration-ticks: 50\n    loop: false",
+            "  astral_meteor:\n    duration-ticks: 50\n    loop: true", 1), encoding="utf-8")
+        lint_negative("lint-timeline-loop", dst, "LINT_INVALID_VALUE")
+
+        dst = pack_copy("lint-timeline-range")
+        af = dst / "animations/reference.yml"
+        af.write_text(af.read_text(encoding="utf-8").replace(
+            "          value: 6.0", "          value: 20.0", 1), encoding="utf-8")
+        lint_negative("lint-timeline-range", dst, "PRESET_PARAMETER_INVALID")
+
+        dst = pack_copy("lint-timeline-unknown-track")
+        sf = dst / "action/skills/astral.yml"
+        sf.write_text(sf.read_text(encoding="utf-8").replace(
+            "            height: height", "            height: missing_track", 1), encoding="utf-8")
+        lint_negative("lint-timeline-unknown-track", dst, "LINT_UNKNOWN_TRACK")
+
+        dst = pack_copy("lint-timeline-sound-range")
+        sf = dst / "action/skills/astral.yml"
+        sf.write_text(sf.read_text(encoding="utf-8").replace(
+            "            - at: 50", "            - at: 51", 1), encoding="utf-8")
+        lint_negative("lint-timeline-sound-range", dst, "LINT_RANGE")
+
+        dst = pack_copy("lint-timeline-sound-shape")
+        sf = dst / "action/skills/astral.yml"
+        sf.write_text(sf.read_text(encoding="utf-8").replace(
+            "              key: entity.generic.explode", "              key: \" \"", 1), encoding="utf-8")
+        lint_negative("lint-timeline-sound-shape", dst, "ACT003")
 
     if rejected != negatives:
         print(f"reference-pack: self-test FAILED ({rejected}/{negatives} rejected)", file=sys.stderr)

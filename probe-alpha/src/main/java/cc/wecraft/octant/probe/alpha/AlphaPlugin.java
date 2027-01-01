@@ -4661,6 +4661,43 @@ public final class AlphaPlugin extends JavaPlugin implements Listener {
                 playerId, null, "", "probe", Map.of(), Map.of()), invalidLine);
             boolean invalidOk = invalidResult.failure() == ActionFailure.STAGE_FAILED;
 
+            AnimationDefinition loopRun = new AnimationDefinition("octant:probe_run_loop", 3L, true, 0, List.of(
+                new AnimationTrack("radius", List.of(
+                    new AnimationKeyframe(0L, 0.5D),
+                    new AnimationKeyframe(3L, 1.0D)))));
+            animations.register(loopRun);
+            ActionLine timelineLine = action.compiler().compile(new ActionDefinition(
+                "probe/animation_timeline", "probe", "probe",
+                scriptDocument(scriptMap("timeline", scriptMap(
+                    "animation", "octant:probe_run",
+                    "preset", "ember-spiral",
+                    "every", 2,
+                    "bindings", scriptMap("radius", "radius"),
+                    "sounds", List.of(scriptMap(
+                        "at", 0,
+                        "key", "entity.experience_orb.pickup",
+                        "volume", 0.5D,
+                        "pitch", 1.2D)))))));
+            ActionResult timelineResult = action.runner().run(new ActionContext(
+                playerId, null, "", "probe", Map.of(), Map.of()), timelineLine);
+            boolean timelineOk = timelineResult.success()
+                && timelineResult.scheduled()
+                && animations.active().size() == 1
+                && timelineResult.trace().stream().anyMatch(line -> line.contains(
+                    "timeline animation=octant:probe_run preset=octant:ember-spiral bindings=1 every=2 ticks=3 sounds=1"))
+                && timelineResult.trace().stream().anyMatch(line -> line.contains(
+                    "timeline sound key=entity.experience_orb.pickup tick=0 volume=0.5 pitch=1.2 centers="));
+            ActionLine timelineLoopLine = action.compiler().compile(new ActionDefinition(
+                "probe/animation_timeline_loop", "probe", "probe",
+                scriptDocument(scriptMap("timeline", scriptMap(
+                    "animation", "octant:probe_run_loop",
+                    "preset", "ember-spiral",
+                    "bindings", scriptMap("radius", "radius"))))));
+            ActionResult timelineLoopResult = action.runner().run(new ActionContext(
+                playerId, null, "", "probe", Map.of(), Map.of()), timelineLoopLine);
+            boolean timelineLoopOk = timelineLoopResult.failure() == ActionFailure.STAGE_FAILED;
+            animations.unregister("octant:probe_run_loop");
+
             String scope = "probe:player:" + playerId;
             AnimationRunCapture capture = new AnimationRunCapture();
             AnimationHandle handle = animations.play("octant:probe_run", scope, 20, capture::onFrame);
@@ -4682,7 +4719,8 @@ public final class AlphaPlugin extends JavaPlugin implements Listener {
                         && capture.lastElapsed == 3L
                         && animationNear(capture.lastValue, 2.0D);
                     boolean inactive = completed && cleaned && animations.active().isEmpty();
-                    boolean passed = playOk && inactive && rejected && actionOk && aliasOk && invalidOk && cleaned;
+                    boolean passed = playOk && inactive && rejected && actionOk && aliasOk && invalidOk
+                        && timelineOk && timelineLoopOk && cleaned;
                     result = "passed=" + passed
                         + ", play=" + playOk
                         + ", frames=" + capture.frames
@@ -4694,10 +4732,13 @@ public final class AlphaPlugin extends JavaPlugin implements Listener {
                         + ", action=" + (actionOk ? "ok" : "failed")
                         + ", alias=" + (aliasOk ? "ok" : "failed")
                         + ", actionInvalid=" + invalidResult.failure()
+                        + ", timeline=" + (timelineOk ? "ok" : "failed")
+                        + ", timelineLoop=" + timelineLoopResult.failure()
                         + ", active=" + animations.active().size()
                         + ", cleaned=" + cleaned;
                 } catch (RuntimeException error) {
                     animations.unregister("octant:probe_run");
+                    animations.unregister("octant:probe_run_loop");
                     animations.stopAll();
                     result = "passed=false, error=" + error.getClass().getSimpleName()
                         + ": " + firstLine(error.getMessage());
@@ -4710,6 +4751,7 @@ public final class AlphaPlugin extends JavaPlugin implements Listener {
             }, 10L);
         } catch (RuntimeException error) {
             animations.unregister("octant:probe_run");
+            animations.unregister("octant:probe_run_loop");
             animations.stopAll();
             String result = "passed=false, error=" + error.getClass().getSimpleName()
                 + ": " + firstLine(error.getMessage());

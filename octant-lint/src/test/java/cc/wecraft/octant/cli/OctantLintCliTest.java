@@ -29,13 +29,13 @@ class OctantLintCliTest {
     void helpVersionAndUsageErrors() {
         CliRun help = cli("help");
         assertEquals(0, help.code());
-        assertTrue(help.out().contains("octant-lint 1.3.0"), help.out());
+        assertTrue(help.out().contains("octant-lint 1.4.0"), help.out());
         assertTrue(help.out().contains("lint"), help.out());
         assertTrue(help.out().contains("simulate"), help.out());
 
         CliRun version = cli("--version");
         assertEquals(0, version.code());
-        assertEquals("octant-lint 1.3.0", version.out().trim());
+        assertEquals("octant-lint 1.4.0", version.out().trim());
 
         CliRun noArgs = cli();
         assertEquals(2, noArgs.code());
@@ -71,7 +71,7 @@ class OctantLintCliTest {
         String root = TestSupport.cleanRoot().toString();
         CliRun text = cli("lint", root);
         assertEquals(0, text.code(), text.err());
-        assertTrue(text.out().contains("OCTANT LINT 1.3.0 root=" + root), text.out());
+        assertTrue(text.out().contains("OCTANT LINT 1.4.0 root=" + root), text.out());
         assertTrue(text.out().contains("files=7 skills=3 animations=2 presets=7 recipes=0 assets=0 errors=0 warnings=0"), text.out());
         assertTrue(text.out().contains("octant-lint: OK"), text.out());
 
@@ -81,7 +81,7 @@ class OctantLintCliTest {
         assertEquals(Set.of("tool", "version", "command", "root", "strict", "files", "skills", "animations",
                 "presets", "recipes", "assets", "errors", "warnings", "ok", "issues"), json.keySet());
         assertEquals("octant-lint", json.get("tool"));
-        assertEquals("1.3.0", json.get("version"));
+        assertEquals("1.4.0", json.get("version"));
         assertEquals("lint", json.get("command"));
         assertEquals(root, json.get("root"));
         assertEquals(Boolean.FALSE, json.get("strict"));
@@ -201,7 +201,7 @@ class OctantLintCliTest {
                 "energyCost", "cooldownTicks", "cooldownSet", "energy", "damageDealt", "healDone", "caster",
                 "targets", "timeline", "trace", "truncated"), json.keySet());
         assertEquals("octant-lint", json.get("tool"));
-        assertEquals("1.3.0", json.get("version"));
+        assertEquals("1.4.0", json.get("version"));
         assertEquals("simulate", json.get("command"));
         assertEquals("clean/ember", json.get("skill"));
         assertEquals(Boolean.TRUE, json.get("success"));

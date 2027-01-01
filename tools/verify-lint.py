@@ -341,6 +341,232 @@ skills:
                    and "提示：" not in err and err.strip() == "",
                    f"code={code} err={err.strip()}")
 
+    # 3c) timeline 阶段：lint 通过/负样本 + simulate 按发射 tick 解析并阻塞到时间线结束。
+    with tempfile.TemporaryDirectory(prefix="octant-lint-timeline-") as temp:
+        workspace = pathlib.Path(temp) / "workspace"
+        shutil.copytree(clean, workspace)
+        write_text(workspace / "animations" / "extra.yml", """schema-version: 1
+module: animation
+
+animations:
+  pulse:
+    duration-ticks: 4
+    loop: false
+    tracks:
+      radius:
+        - tick: 0
+          value: 1.0
+        - tick: 4
+          value: 3.0
+  overflow:
+    duration-ticks: 4
+    loop: false
+    tracks:
+      countdown:
+        - tick: 0
+          value: 0
+        - tick: 4
+          value: 4
+""")
+        write_text(workspace / "action" / "skills" / "timeline.yml", """schema-version: 1
+module: action
+namespace: timeline
+
+skills:
+  cast:
+    trigger:
+      type: right-click
+      item: minecraft:stick
+    target:
+      type: self
+    pipeline:
+      - timeline:
+          animation: pulse
+          preset: frost-ring
+          every: 2
+          bindings:
+            radius: radius
+      - message:
+          text: "时间线结束"
+""")
+        code, out, err = run_jar(java, jar, ["lint", "--strict", "--json", str(workspace)])
+        tl_lint = parse_json(gate, "timeline.lint.valid.parse", out) or {}
+        gate.check("timeline.lint.valid", code == 0 and tl_lint.get("ok") is True
+                   and tl_lint.get("files") == 9 and tl_lint.get("skills") == 4
+                   and tl_lint.get("animations") == 4 and tl_lint.get("errors") == 0
+                   and tl_lint.get("warnings") == 0, f"code={code} err={err.strip()} out={out[:400]}")
+
+        code, out, err = run_jar(java, jar, ["simulate", "--root", str(workspace),
+                                             "--skill", "timeline/cast", "--json"])
+        tl_sim = parse_json(gate, "timeline.sim.parse", out) or {}
+        tl_samples = tl_sim.get("timeline", [])
+        tl_events = [event for sample in tl_samples for event in sample.get("events", [])]
+        tl_timeline = next((event for event in tl_events if event.get("type") == "timeline"), {})
+        tl_messages = [event for event in tl_events if event.get("type") == "message"]
+        tl_trace = tl_sim.get("trace", [])
+        gate.check("timeline.sim.result", code == 0 and tl_sim.get("success") is True
+                   and tl_sim.get("failure") == "NONE", f"code={code} err={err.strip()} out={out[:400]}")
+        gate.check("timeline.sim.event", tl_timeline.get("animation") == "octant:pulse"
+                   and tl_timeline.get("preset") == "octant:frost-ring"
+                   and tl_timeline.get("every") == 2 and tl_timeline.get("bindings") == 1
+                   and tl_timeline.get("emissions") == 3 and tl_timeline.get("ticks") == 4,
+                   tl_timeline)
+        gate.check("timeline.sim.trace", "timeline animation=octant:pulse preset=octant:frost-ring bindings=1 every=2 ticks=4" in tl_trace
+                   and "timeline finished animation=octant:pulse ticks=4" in tl_trace, tl_trace)
+        gate.check("timeline.sim.continue", len(tl_messages) == 1
+                   and tl_messages[0].get("text") == "时间线结束"
+                   and any(sample.get("tick") == 4 and any(
+                       event.get("type") == "message" for event in sample.get("events", []))
+                       for sample in tl_samples), tl_samples)
+
+        write_text(workspace / "action" / "skills" / "bad-timeline.yml", """schema-version: 1
+module: action
+namespace: badtl
+
+skills:
+  loop_anim:
+    trigger: { type: right-click, item: minecraft:stick }
+    target: { type: self }
+    pipeline:
+      - timeline: { animation: ember_loop, preset: frost-ring }
+  unknown_track:
+    trigger: { type: right-click, item: minecraft:stick }
+    target: { type: self }
+    pipeline:
+      - timeline:
+          animation: ember_cast
+          preset: frost-ring
+          bindings: { radius: nope }
+  range:
+    trigger: { type: right-click, item: minecraft:stick }
+    target: { type: self }
+    pipeline:
+      - timeline:
+          animation: overflow
+          preset: frost-ring
+          bindings: { count: countdown }
+""")
+        code, out, err = run_jar(java, jar, ["lint", "--json", str(workspace)])
+        tl_bad = parse_json(gate, "timeline.lint.bad.parse", out) or {}
+        tl_issues = tl_bad.get("issues", [])
+        tl_keys = sorted((issue.get("code"), issue.get("path")) for issue in tl_issues)
+        expected_tl = sorted([
+            ("LINT_INVALID_VALUE", "skills.loop_anim.pipeline[0].timeline.animation"),
+            ("LINT_UNKNOWN_TRACK", "skills.unknown_track.pipeline[0].timeline.bindings.radius"),
+            ("PRESET_PARAMETER_INVALID", "skills.range.pipeline[0].timeline.bindings.count"),
+        ])
+        gate.check("timeline.lint.bad-exit", code == 1 and tl_bad.get("errors") == 3
+                   and tl_bad.get("warnings") == 0, f"code={code} err={err.strip()} out={out[:500]}")
+        gate.check("timeline.lint.bad-codes", tl_keys == expected_tl, tl_keys)
+
+    # 3d) timeline 音效提示点：lint 通过/时长越界负样本 + simulate 提示点事件与 trace。
+    with tempfile.TemporaryDirectory(prefix="octant-lint-timeline-sound-") as temp:
+        workspace = pathlib.Path(temp) / "workspace"
+        shutil.copytree(clean, workspace)
+        write_text(workspace / "animations" / "extra.yml", """schema-version: 1
+module: animation
+
+animations:
+  pulse:
+    duration-ticks: 4
+    loop: false
+    tracks:
+      radius:
+        - tick: 0
+          value: 1.0
+        - tick: 4
+          value: 3.0
+""")
+        write_text(workspace / "action" / "skills" / "sound.yml", """schema-version: 1
+module: action
+namespace: timeline
+
+skills:
+  cast:
+    trigger:
+      type: right-click
+      item: minecraft:stick
+    target:
+      type: self
+    pipeline:
+      - timeline:
+          animation: pulse
+          preset: frost-ring
+          every: 2
+          bindings:
+            radius: radius
+          sounds:
+            - at: 0
+              key: entity.blaze.shoot
+              volume: 0.5
+              pitch: 1.2
+            - at: 3
+              key: block.anvil.land
+      - message:
+          text: "音效结束"
+""")
+        code, out, err = run_jar(java, jar, ["lint", "--strict", "--json", str(workspace)])
+        sound_lint = parse_json(gate, "timeline.sound.lint.parse", out) or {}
+        gate.check("timeline.sound.lint.valid", code == 0 and sound_lint.get("ok") is True
+                   and sound_lint.get("errors") == 0 and sound_lint.get("warnings") == 0,
+                   f"code={code} err={err.strip()} out={out[:400]}")
+
+        code, out, err = run_jar(java, jar, ["simulate", "--root", str(workspace),
+                                             "--skill", "timeline/cast", "--json"])
+        sound_sim = parse_json(gate, "timeline.sound.sim.parse", out) or {}
+        sound_trace = sound_sim.get("trace", [])
+        sound_samples = sound_sim.get("timeline", [])
+        sound_events = [event for sample in sound_samples for event in sample.get("events", [])
+                        if event.get("type") == "sound"]
+        gate.check("timeline.sound.sim.result", code == 0 and sound_sim.get("success") is True
+                   and sound_sim.get("failure") == "NONE",
+                   f"code={code} err={err.strip()} out={out[:400]}")
+        gate.check("timeline.sound.sim.events",
+                   [(event.get("key"), event.get("volume"), event.get("pitch"), event.get("timeline"))
+                    for event in sound_events]
+                   == [("entity.blaze.shoot", 0.5, 1.2, "octant:pulse"),
+                       ("block.anvil.land", 1.0, 1.0, "octant:pulse")], sound_events)
+        gate.check("timeline.sound.sim.ticks",
+                   any(sample.get("tick") == 0 and any(
+                       event.get("type") == "sound" and event.get("key") == "entity.blaze.shoot"
+                       for event in sample.get("events", [])) for sample in sound_samples)
+                   and any(sample.get("tick") == 3 and any(
+                       event.get("type") == "sound" and event.get("key") == "block.anvil.land"
+                       for event in sample.get("events", [])) for sample in sound_samples)
+                   and any(sample.get("tick") == 4 and any(
+                       event.get("type") == "message" for event in sample.get("events", []))
+                       for sample in sound_samples), sound_samples)
+        gate.check("timeline.sound.sim.trace",
+                   "timeline animation=octant:pulse preset=octant:frost-ring bindings=1 every=2 ticks=4 sounds=2" in sound_trace
+                   and "timeline sound key=entity.blaze.shoot tick=0 volume=0.5 pitch=1.2" in sound_trace
+                   and "timeline sound key=block.anvil.land tick=3 volume=1.0 pitch=1.0" in sound_trace
+                   and "timeline finished animation=octant:pulse ticks=4" in sound_trace, sound_trace)
+
+        (workspace / "action" / "skills" / "sound.yml").unlink()
+        write_text(workspace / "action" / "skills" / "bad-sound.yml", """schema-version: 1
+module: action
+namespace: badsound
+
+skills:
+  range:
+    trigger: { type: right-click, item: minecraft:stick }
+    target: { type: self }
+    pipeline:
+      - timeline:
+          animation: pulse
+          preset: frost-ring
+          sounds:
+            - at: 5
+              key: entity.blaze.shoot
+""")
+        code, out, err = run_jar(java, jar, ["lint", "--json", str(workspace)])
+        bad_sound = parse_json(gate, "timeline.sound.bad.parse", out) or {}
+        bad_keys = sorted((issue.get("code"), issue.get("path")) for issue in bad_sound.get("issues", []))
+        gate.check("timeline.sound.lint.bad-exit", code == 1 and bad_sound.get("errors") == 1
+                   and bad_sound.get("warnings") == 0, f"code={code} err={err.strip()} out={out[:500]}")
+        gate.check("timeline.sound.lint.bad-code",
+                   bad_keys == [("LINT_RANGE", "skills.range.pipeline[0].timeline.sounds[0].at")], bad_keys)
+
     refpack = root / "examples" / "reference-pack"
     if refpack.is_dir():
         with tempfile.TemporaryDirectory(prefix="octant-lint-refpack-") as temp:

@@ -696,7 +696,7 @@ class ActionCompilerSupportTest {
 
     @Test
     void stageCatalogBuiltinsAreCaseInsensitiveAndComplete() {
-        assertEquals(23, CATALOG.descriptors().size());
+        assertEquals(24, CATALOG.descriptors().size());
         assertTrue(CATALOG.supports("damage"));
         assertTrue(CATALOG.supports("DAMAGE"));
         assertTrue(CATALOG.supports("  Give-Item "));
@@ -718,7 +718,7 @@ class ActionCompilerSupportTest {
 
         assertTrue(catalog.addCustom(fly));
         assertTrue(catalog.custom("FLY"));
-        assertEquals(24, catalog.descriptors().size());
+        assertEquals(25, catalog.descriptors().size());
         assertEquals("飞行", catalog.find("fly").description());
 
         assertFalse(catalog.addCustom(new StageDescriptor("fly", "重复", "main", Set.of())));

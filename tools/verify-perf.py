@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
-"""Octant 真实服务端性能与长稳门禁（轮 18 刷新当前内核基线）。
-
-默认读取 `.runtime-test/perf-round18/` 四端实机结果；
+"""Octant 真实服务端性能与长稳门禁（版本从 gradle.properties 读取，默认读取 .runtime-test/perf-round18/ 四端实机结果）。
 `--results <目录>` 可指向归档快照（如 `tools/perf-baseline`）；`--self-test`
 对有效结果做变异负样本自检，不依赖服务端、网络、Node 或本机私有路径。
 """
@@ -20,17 +18,25 @@ from typing import Any
 
 import verify_common as common
 
-EXPECTED_VERSION = "1.3.0"
+def _current_version() -> str:
+    text = (common.REPO_ROOT / "gradle.properties").read_text(encoding="utf-8")
+    match = re.search(r"^octantVersion=(.+)$", text, re.MULTILINE)
+    if not match:
+        raise SystemExit("octantVersion not found in gradle.properties")
+    return match.group(1).strip()
+
+
+EXPECTED_VERSION = _current_version()
 ENDS = ("paper-1.21.11", "spigot-1.21.11", "paper-26.3", "spigot-26.3")
 SPECS: dict[str, dict[str, str]] = {
     "paper-1.21.11": {"platform": "Paper", "mc": "1.21.11", "line": "1.21", "source": "paper",
-                       "java": "21", "core": "Octant-1.3.0-mc1.21.jar"},
+                       "java": "21", "core": f"Octant-{EXPECTED_VERSION}-mc1.21.jar"},
     "spigot-1.21.11": {"platform": "Spigot", "mc": "1.21.11", "line": "1.21", "source": "nms",
-                        "java": "21", "core": "Octant-1.3.0-mc1.21.jar"},
+                        "java": "21", "core": f"Octant-{EXPECTED_VERSION}-mc1.21.jar"},
     "paper-26.3": {"platform": "Paper", "mc": "26.3", "line": "26", "source": "paper",
-                   "java": "25", "core": "Octant-1.3.0-mc26.jar"},
+                   "java": "25", "core": f"Octant-{EXPECTED_VERSION}-mc26.jar"},
     "spigot-26.3": {"platform": "Spigot", "mc": "26.3", "line": "26", "source": "nms",
-                    "java": "25", "core": "Octant-1.3.0-mc26.jar"},
+                    "java": "25", "core": f"Octant-{EXPECTED_VERSION}-mc26.jar"},
 }
 RUNTIME_DIR = ".runtime-test/perf-round18"
 HEX64 = re.compile(r"^[0-9a-f]{64}$")

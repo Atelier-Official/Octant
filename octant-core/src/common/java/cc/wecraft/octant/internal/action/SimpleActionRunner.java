@@ -40,6 +40,7 @@ public final class SimpleActionRunner implements ActionRunner {
     private final Map<String, StageHandler> customStages;
     private final RequireGate requireGate;
     private final Supplier<ParticlePresetService> particlePresetService;
+    private final Supplier<cc.wecraft.octant.api.animation.AnimationService> animationService;
     private final TargetResolver targetResolver = new TargetResolver();
     private final Map<UUID, Map<String, Long>> cooldowns = new ConcurrentHashMap<>();
     private final Map<UUID, List<ActionExecution>> active = new ConcurrentHashMap<>();
@@ -91,12 +92,28 @@ public final class SimpleActionRunner implements ActionRunner {
             Map<String, StageHandler> customStages,
             RequireGate requireGate,
             Supplier<ParticlePresetService> particlePresetService) {
+        this(scheduler, text, energyProvider, customStages, requireGate, particlePresetService, () -> null);
+    }
+
+    /**
+     * @param animationService 可选的时间线服务提供者；timeline 阶段按需解析，
+     *                         animation 模块关闭时返回 {@code null} 并让阶段失败
+     */
+    public SimpleActionRunner(
+            OctantScheduler scheduler,
+            TextService text,
+            Supplier<Optional<ActionEnergyProvider>> energyProvider,
+            Map<String, StageHandler> customStages,
+            RequireGate requireGate,
+            Supplier<ParticlePresetService> particlePresetService,
+            Supplier<cc.wecraft.octant.api.animation.AnimationService> animationService) {
         this.scheduler = scheduler;
         this.text = text == null ? new PlainTextService() : text;
         this.energyProvider = energyProvider == null ? Optional::empty : energyProvider;
         this.customStages = customStages == null ? Map.of() : customStages;
         this.requireGate = requireGate;
         this.particlePresetService = particlePresetService == null ? () -> null : particlePresetService;
+        this.animationService = animationService == null ? () -> null : animationService;
     }
 
     @Override
@@ -180,7 +197,7 @@ public final class SimpleActionRunner implements ActionRunner {
 
         ActionExecution execution = new ActionExecution(
                 scheduler, text, targetResolver, customStages, line, context, caster, targets, energyCost,
-                requireGate, provider, particlePresetService);
+                requireGate, provider, particlePresetService, animationService);
         active.computeIfAbsent(caster.getUniqueId(), ignored -> new ArrayList<>()).add(execution);
         ActionExecutionGuard.enter(caster.getUniqueId(), line.id());
         try {

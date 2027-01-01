@@ -69,3 +69,42 @@ skills:
                 then:
                   - damage:
                       amount: 2
+
+  # 演示（1.4.0 timeline）：星轨回响 —— 用 astral_meteor 非循环时间线逐帧驱动
+  # astral-meteor 预设的 radius/height，阻塞至 50t 末帧后再造成范围伤害。
+  resonance:
+    display-name: 星轨回响
+    description: 沿星轨时间线逐帧展开陨星法阵，末帧后冲击目标区域
+    trigger:
+      type: right-click
+      item: minecraft:amethyst_shard
+      sneak: false
+    cost:
+      cooldown: 12s
+      energy: 30
+      permission: octant.reference.astral
+    target:
+      type: area
+      radius: 4
+      max-targets: 2
+    pipeline:
+      - timeline:
+          animation: astral_meteor
+          preset: astral-meteor
+          every: 5
+          bindings:
+            radius: radius
+            height: height
+          sounds:
+            - at: 0
+              key: entity.blaze.shoot
+              volume: 1.0
+              pitch: 0.8
+            - at: 50
+              key: entity.generic.explode
+              volume: 1.0
+              pitch: 1.0
+      - damage:
+          amount: 4
+      - actionbar:
+          text: "星轨回响命中 {target}"

@@ -59,7 +59,7 @@ public final class OfflineWorkspace {
             }
         }
         ActionLint.CustomItemHints hints = ActionLint.CustomItemHints.of(knownItems, ownedNamespaces);
-        ActionLint.Result actionResult = ActionLint.load(root, configs, hints);
+        ActionLint.Result actionResult = ActionLint.load(root, configs, hints, animationResult.animations());
 
         List<LintIssue> issues = new ArrayList<>();
         issues.addAll(configs.issues());

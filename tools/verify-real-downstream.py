@@ -796,7 +796,7 @@ def good_log() -> str:
     scoria_line = ("Scoria 已启用（254 ms），API 1.0，平台 Paper 1.21.11，"
                    "Aetheris 投影 ABSENT，经济桥 未接入，占位符 未注册")
     return "\n".join([
-        "[Octant] Enabling Octant v1.3.0",
+        f"[Octant] Enabling Octant v{repo_version()}",
         "[Octant] Octant ready: 17 module(s)",
         "[Veyra] Enabling Veyra v0.8.0",
         "[Veyra] Veyra 自检: 通过 12 · 警告 0 · 失败 0",

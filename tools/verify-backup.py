@@ -314,7 +314,7 @@ def run_baseline(script: pathlib.Path, out: pathlib.Path) -> dict[str, object]:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     expect("manifest-schema",
            manifest.get("schemaVersion") == 1 and manifest.get("tool") == "octant-backup"
-           and manifest.get("toolVersion") == "1.3.0" and manifest.get("label") == "paper"
+           and manifest.get("toolVersion") == "1.4.0" and manifest.get("label") == "paper"
            and isinstance(manifest.get("capturedAt"), str) and "T" in manifest["capturedAt"],
            f"schema={manifest.get('schemaVersion')} tool={manifest.get('tool')}")
     expect("manifest-roots", manifest.get("roots") == default_roots, f"roots={manifest.get('roots')}")

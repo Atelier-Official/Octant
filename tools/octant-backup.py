@@ -35,7 +35,7 @@ from typing import Any, Callable
 
 SCHEMA_VERSION = 1
 TOOL_NAME = "octant-backup"
-TOOL_VERSION = "1.3.0"
+TOOL_VERSION = "1.4.0"
 MANIFEST_NAME = "manifest.json"
 PAYLOAD_NAME = "payload"
 MYSQL_DUMP_NAME = "mysql-dump.sql"

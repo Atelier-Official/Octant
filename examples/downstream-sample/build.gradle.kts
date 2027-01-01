@@ -17,7 +17,7 @@ java {
     }
 }
 
-val octantApiVersion = providers.gradleProperty("octantApiVersion").orElse("1.3.0").get()
+val octantApiVersion = providers.gradleProperty("octantApiVersion").orElse("1.4.0").get()
 version = octantApiVersion
 // 与根工程 gradle.properties 的 spigotApi121 保持一致：写上游快照的具体构建（时间戳坐标），
 // Gradle 会把它映射到 Spigot 仓库 -SNAPSHOT 目录里的时间戳文件，不随上游新构建漂移。

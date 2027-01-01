@@ -421,6 +421,7 @@ public final class ActionCompilerSupport implements ActionCompiler {
             case "require" -> validateRequire(params, at, diagnostics);
             case "condition" -> validateCondition(params, at, diagnostics);
             case "set-var" -> validateSetVar(params, at, diagnostics);
+            case "timeline" -> validateTimeline(params, at, diagnostics);
             default -> {
                 // 扩展阶段由目录控制；这里不做额外校验。
             }
@@ -496,6 +497,138 @@ public final class ActionCompilerSupport implements ActionCompiler {
             diagnostics.add(new ActionDiagnostic("ACT015", at + ".condition",
                     "条件表达式无效：" + problem,
                     "检查变量名是否在 modules/script.yml 白名单内、函数参数个数与括号是否匹配（见 docs/45）"));
+        }
+    }
+
+    private void validateTimeline(
+            Map<String, Object> params,
+            String at,
+            List<ActionDiagnostic> diagnostics) {
+        Object bindingsRaw = params.get("bindings");
+        if (bindingsRaw != null) {
+            if (!(bindingsRaw instanceof Map<?, ?> bindings)) {
+                diagnostics.add(new ActionDiagnostic("ACT003", at + ".bindings",
+                        "bindings 必须是「预设参数: 轨道名」映射",
+                        "例如 `bindings: { radius: radius }`"));
+            } else {
+                for (Map.Entry<?, ?> entry : bindings.entrySet()) {
+                    String rawKey = String.valueOf(entry.getKey());
+                    String key = rawKey.trim().toLowerCase(Locale.ROOT);
+                    String entryPath = at + ".bindings." + (key.isEmpty() ? rawKey : key);
+                    if (key.isEmpty() || !key.matches("[a-z][a-z0-9_-]{0,63}")) {
+                        diagnostics.add(new ActionDiagnostic("ACT003", entryPath,
+                                "bindings 的预设参数名必须是以字母开头的 snake/kebab 名称",
+                                "例如 `radius: radius` 或 `y-offset: y`"));
+                        continue;
+                    }
+                    Object rawTrack = entry.getValue();
+                    if (!(rawTrack instanceof CharSequence text) || text.toString().isBlank()) {
+                        diagnostics.add(new ActionDiagnostic("ACT003", entryPath,
+                                "轨道名必须是非空字符串",
+                                "例如 `radius: radius`"));
+                    }
+                }
+            }
+        }
+        if (params.containsKey("every")) {
+            Object everyRaw = params.get("every");
+            double every = everyRaw instanceof Number number
+                    ? number.doubleValue()
+                    : Double.NaN;
+            if (!Double.isFinite(every)
+                    || every != Math.rint(every)
+                    || every < 1.0D
+                    || every > 72000.0D) {
+                diagnostics.add(new ActionDiagnostic("ACT003", at + ".every",
+                        "every 必须是 1..72000 的整数 tick",
+                        "例如 `every: 2` 表示从 tick 0 起每 2 tick 触发一次"));
+            }
+        }
+        validateTimelineSounds(params, at, diagnostics);
+    }
+
+    private void validateTimelineSounds(
+            Map<String, Object> params,
+            String at,
+            List<ActionDiagnostic> diagnostics) {
+        if (!params.containsKey("sounds")) {
+            return;
+        }
+        String base = at + ".sounds";
+        Object raw = params.get("sounds");
+        if (!(raw instanceof List<?> list)) {
+            diagnostics.add(new ActionDiagnostic("ACT003", base,
+                    "sounds 必须是音效提示列表",
+                    "例如 `sounds: [{ at: 0, key: entity.blaze.shoot, volume: 1.0, pitch: 0.8 }]`"));
+            return;
+        }
+        java.util.Set<String> allowed = java.util.Set.of("at", "key", "volume", "pitch");
+        for (int index = 0; index < list.size(); index++) {
+            Object item = list.get(index);
+            String cuePath = base + "[" + index + "]";
+            if (!(item instanceof Map<?, ?> cue)) {
+                diagnostics.add(new ActionDiagnostic("ACT003", cuePath,
+                        "音效提示必须是映射",
+                        "每项包含必填 `at`（tick）与 `key`，可选 `volume` 0..10、`pitch` 0.5..2"));
+                continue;
+            }
+            for (Object rawKey : cue.keySet()) {
+                String field = String.valueOf(rawKey);
+                if (!allowed.contains(field)) {
+                    diagnostics.add(new ActionDiagnostic("ACT003", cuePath + "." + field,
+                            "音效提示包含未知字段：" + field,
+                            "允许的字段：at、key、volume、pitch"));
+                }
+            }
+            if (!cue.containsKey("key")) {
+                diagnostics.add(new ActionDiagnostic("ACT002", cuePath + ".key",
+                        "音效提示缺少 key",
+                        "例如 `key: entity.blaze.shoot`"));
+            } else {
+                Object keyRaw = cue.get("key");
+                if (!(keyRaw instanceof CharSequence keyText) || keyText.toString().isBlank()) {
+                    diagnostics.add(new ActionDiagnostic("ACT003", cuePath + ".key",
+                            "音效 key 必须是非空字符串",
+                            "例如 `key: entity.blaze.shoot`"));
+                }
+            }
+            if (!cue.containsKey("at")) {
+                diagnostics.add(new ActionDiagnostic("ACT002", cuePath + ".at",
+                        "音效提示缺少 at",
+                        "例如 `at: 0` 表示时间线 tick 0 触发；at 必须是 0..72000 的整数"));
+            } else {
+                Object atRaw = cue.get("at");
+                double tick = atRaw instanceof Number number ? number.doubleValue() : Double.NaN;
+                if (!Double.isFinite(tick)
+                        || tick != Math.rint(tick)
+                        || tick < 0.0D
+                        || tick > 72000.0D) {
+                    diagnostics.add(new ActionDiagnostic("ACT003", cuePath + ".at",
+                            "at 必须是 0..72000 的整数 tick",
+                            "at 不能超过时间线时长，且独立于 every 节流触发"));
+                }
+            }
+            validateTimelineSoundNumber(cue, "volume", 0.0D, 10.0D, cuePath, diagnostics);
+            validateTimelineSoundNumber(cue, "pitch", 0.5D, 2.0D, cuePath, diagnostics);
+        }
+    }
+
+    private void validateTimelineSoundNumber(
+            Map<?, ?> cue,
+            String field,
+            double min,
+            double max,
+            String cuePath,
+            List<ActionDiagnostic> diagnostics) {
+        if (!cue.containsKey(field)) {
+            return;
+        }
+        Object raw = cue.get(field);
+        double value = raw instanceof Number number ? number.doubleValue() : Double.NaN;
+        if (!Double.isFinite(value) || value < min || value > max) {
+            diagnostics.add(new ActionDiagnostic("ACT003", cuePath + "." + field,
+                    field + " 必须是 " + min + ".." + max + " 的数值",
+                    "补充可省略，省略时 volume=1.0、pitch=1.0"));
         }
     }
 

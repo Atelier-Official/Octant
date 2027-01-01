@@ -78,6 +78,10 @@ jobs:
       - name: Offline gate - real downstream gate self-test
         run: python3 tools/verify-real-downstream.py --self-test
 
+      # 发行包门禁自测只用内置合成夹具，不依赖本地 docs/ 与 dist 构件，不伪称 CI 产出正式发行包。
+      - name: Offline gate - release bundle gate self-test
+        run: python3 tools/verify-release-bundle.py --self-test
+
       - name: Offline gate - util
         run: python3 tools/verify-util.py
 

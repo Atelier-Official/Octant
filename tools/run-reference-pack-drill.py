@@ -2,12 +2,12 @@
 """参考内容包真实四端加载演练（Paper/Spigot × 1.21.11/26.3）。
 
 把 `examples/reference-pack/` 拷入四个真实服务端模板的 `plugins/Octant/`（保留模板的依赖库与
-其余模块默认配置），启动 Octant 1.3.0 + probe-alpha，然后通过控制台执行：
+其余模块默认配置），启动当前版本（从 gradle.properties 读取）Octant + probe-alpha，然后通过控制台执行：
   - `/octant doctor`：要求 verdict=PASS、FAIL=0；
-  - `/octant action list`：要求 6 个技能 id 全部可见。
+  - `/octant action list`：要求 7 个技能 id 全部可见。
 并校验启动日志：
   - `Config loaded: 17/17 module(s)`；
-  - `Action skills loaded: 6 ok, 0 failed` / `6 skill(s), 23 stage(s)`；
+  - `Action skills loaded: 7 ok, 0 failed` / `7 skill(s), 24 stage(s)`；
   - `Animation module enabled: animations=3, failed=0, presets=11`；
   - `Craft module enabled: recipes=5, ... config-recipes=5, problems=0`；
   - `Octant ready: 17 module(s)` 与 ProbeAlpha 启用。
@@ -41,23 +41,35 @@ PAPER_121_TEMPLATE = RUNTIME / "perf-round13-final-paper121" / "work" / "paper-1
 PAPER_263_TEMPLATE = RUNTIME / "perf-round13-final-paper263" / "work" / "paper-26.3"
 SPIGOT_121_TEMPLATE = RUNTIME / "perf-round13-final-spigot121" / "work" / "spigot-1.21.11"
 SPIGOT_263_TEMPLATE = RUNTIME / "perf-round13-final-spigot263" / "work" / "spigot-26.3"
-CORE_121 = REPO_ROOT / "dist" / "1.3.0" / "Octant-1.3.0-mc1.21.jar"
-CORE_26 = REPO_ROOT / "dist" / "1.3.0" / "Octant-1.3.0-mc26.jar"
-PROBE_ALPHA = REPO_ROOT / "dist" / "1.3.0" / "dev" / "probe-alpha-1.3.0.jar"
+def repo_version() -> str:
+    match = re.search(r"^octantVersion=(.+)$", common.read_text(REPO_ROOT / "gradle.properties"), re.MULTILINE)
+    if match is None:
+        raise DrillError("octantVersion not found in gradle.properties")
+    return match.group(1).strip()
+
+
+VERSION = repo_version()
+CORE_121 = REPO_ROOT / "dist" / VERSION / f"Octant-{VERSION}-mc1.21.jar"
+CORE_26 = REPO_ROOT / "dist" / VERSION / f"Octant-{VERSION}-mc26.jar"
+PROBE_ALPHA = REPO_ROOT / "dist" / VERSION / "dev" / f"probe-alpha-{VERSION}.jar"
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 COLOR_RE = re.compile(r"§.")
 EXPECTED_SKILLS = ["warden/cleave", "warden/oathwall", "astral/starfire", "astral/meteor",
-                   "ranger/pierce", "ranger/thornvolley"]
-STARTUP_MARKERS = [
-    ("config17", r"Config loaded: 17/17 module\(s\) enabled in octant\.yml"),
-    ("skillsLoaded", r"Action skills loaded: 6 ok, 0 failed"),
-    ("actionEnabled", r"Action module enabled: 6 skill\(s\), 23 stage\(s\)"),
-    ("animationEnabled", r"Animation module enabled: animations=5, failed=0, presets=12"),
-    ("craftEnabled", r"Craft module enabled: recipes=5, .*config-recipes=5, problems=0"),
-    ("octantReady", r"Octant ready: 17 module\(s\)"),
-    ("probeEnabled", r"\[ProbeAlpha\] Enabling ProbeAlpha v1\.3\.0"),
-    ("animationProbe", r"\[ProbeAlpha\] Animation probe: passed=true"),
-]
+                   "astral/resonance", "ranger/pierce", "ranger/thornvolley"]
+
+
+def startup_markers(version: str) -> list[tuple[str, str]]:
+    escaped = re.escape(version)
+    return [
+        ("config17", r"Config loaded: 17/17 module\(s\) enabled in octant\.yml"),
+        ("skillsLoaded", r"Action skills loaded: 7 ok, 0 failed"),
+        ("actionEnabled", r"Action module enabled: 7 skill\(s\), 24 stage\(s\)"),
+        ("animationEnabled", r"Animation module enabled: animations=5, failed=0, presets=12"),
+        ("craftEnabled", r"Craft module enabled: recipes=5, .*config-recipes=5, problems=0"),
+        ("octantReady", r"Octant ready: 17 module\(s\)"),
+        ("probeEnabled", rf"\[ProbeAlpha\] Enabling ProbeAlpha v{escaped}"),
+        ("animationProbe", r"\[ProbeAlpha\] Animation probe: passed=true"),
+    ]
 
 
 class DrillError(RuntimeError):
@@ -301,9 +313,11 @@ def run_platform(key: str, template: pathlib.Path, work: pathlib.Path, logs: pat
     started = time.monotonic()
     info = server.start(key)
     try:
+        for name, pattern in startup_markers(VERSION):
+            server.wait_line(pattern, start=0, timeout=60.0)
         markers_log = server.log_path.read_text(encoding="utf-8", errors="replace")
         marker_results = {}
-        for name, pattern in STARTUP_MARKERS:
+        for name, pattern in startup_markers(VERSION):
             marker_results[name] = re.search(pattern, markers_log) is not None
         missing = [name for name, ok in marker_results.items() if not ok]
         require(not missing, f"{key}: startup markers missing {missing}; tail:\n{server.tail()}")
@@ -405,9 +419,9 @@ def main() -> int:
             "java21": str(java21), "java26": str(java26),
         },
         "artifacts": {
-            "core121": {"path": "dist/1.3.0/Octant-1.3.0-mc1.21.jar", "sha256": sha256_file(CORE_121)},
-            "core26": {"path": "dist/1.3.0/Octant-1.3.0-mc26.jar", "sha256": sha256_file(CORE_26)},
-            "probeAlpha": {"path": "dist/1.3.0/dev/probe-alpha-1.3.0.jar", "sha256": sha256_file(PROBE_ALPHA)},
+            "core121": {"path": f"dist/{VERSION}/Octant-{VERSION}-mc1.21.jar", "sha256": sha256_file(CORE_121)},
+            "core26": {"path": f"dist/{VERSION}/Octant-{VERSION}-mc26.jar", "sha256": sha256_file(CORE_26)},
+            "probeAlpha": {"path": f"dist/{VERSION}/dev/probe-alpha-{VERSION}.jar", "sha256": sha256_file(PROBE_ALPHA)},
         },
         "platforms": {},
         "errors": [],

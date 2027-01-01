@@ -18,8 +18,9 @@ build/
 # 根目录第三方残留（PlayerPoints 的 plugin.yml 解包产物，不属于 Octant，只留本机）
 /plugin.yml
 
-# 本地生成的选型说明与发行包归档（不随公开源码树分发）
+# 1.3.0 正式发布物入库（仅 README 与构建期生成物入选；各版本选型说明 md 仅本地查阅，不入库、不推送）
 /dist/*/选型说明.md
+# 轮 21 起发行包（zip/SBOM/MANIFEST/校验文件）由 tools/build-release-bundle.py 在干净提交上生成，产物不入库
 /dist/release/
 
 # Maven 发布产物（publishAllPublicationsToProjectRepoRepository 生成，本机/内网联调用）

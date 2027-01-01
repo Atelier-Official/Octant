@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 阶段目录：内置 23 个阶段 + 下游注册的自定义阶段。
+ * 阶段目录：内置 24 个阶段 + 下游注册的自定义阶段。
  *
  * <p>内置阶段名与 docs/12 的首批阶段一一对应，只登记元数据和必填参数；
  * 真正执行由 {@link ActionExecution} 负责。自定义阶段由
@@ -49,6 +49,7 @@ public final class StageCatalog {
         add("require", "条件门槛：表达式不成立时中止后续阶段（依赖 script 模块）", Set.of("condition"));
         add("condition", "条件分支：表达式成立执行 then 子管线，否则执行可选 else 子管线（依赖 script 模块）", Set.of("condition"));
         add("set-var", "变量赋值：将表达式结果写入当前执行作用域的局部变量（依赖 script 模块）", Set.of("name", "value"));
+        add("timeline", "播放非循环时间线并按轨道值逐帧驱动粒子预设（依赖 animation 模块，阻塞至时间线结束）", Set.of("animation", "preset"));
     }
 
     private void add(String type, String description, Set<String> required) {

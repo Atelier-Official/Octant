@@ -66,9 +66,10 @@ public final class SimulationEngine {
         ParticlePresetService presetService = presets == null
                 ? new SimpleParticlePresetService(AnimationLimits.defaults())
                 : presets;
+        Map<String, AnimationDefinition> definitions = animations == null ? Map.of() : animations;
         Map<String, SimulationResult.AnimationSamples> animationSamples = sampleAnimations(
-                request, animations == null ? Map.of() : animations);
-        Run run = new Run(line, request, scriptSettings, presetService, animationSamples);
+                request, definitions);
+        Run run = new Run(line, request, scriptSettings, presetService, animationSamples, definitions);
         return run.execute();
     }
 
@@ -120,6 +121,20 @@ public final class SimulationEngine {
         return value.indexOf(':') >= 0 ? value : "octant:" + value;
     }
 
+    private static Object timelineValue(ParticleParameter schema, double raw) {
+        if (!Double.isFinite(raw)) {
+            return raw;
+        }
+        return schema.kind() == cc.wecraft.octant.api.animation.ParticleParameterKind.INTEGER
+                ? (Object) Math.round(raw) : (Object) raw;
+    }
+
+    private record TimelineBinding(String parameter, ParticleParameter schema, AnimationTrack track) {
+    }
+
+    private record TimelineSound(long at, String key, double volume, double pitch) {
+    }
+
     private static final class Run {
 
         private final ActionLine line;
@@ -127,6 +142,7 @@ public final class SimulationEngine {
         private final SimulationExpressions expressions;
         private final ParticlePresetService presets;
         private final Map<String, SimulationResult.AnimationSamples> animationSamples;
+        private final Map<String, AnimationDefinition> definitions;
 
         private final DummyEntity caster;
         private final List<DummyEntity> pool = new ArrayList<>();
@@ -160,12 +176,14 @@ public final class SimulationEngine {
 
         private Run(ActionLine line, SimulationRequest request, ScriptSettings scriptSettings,
                     ParticlePresetService presets,
-                    Map<String, SimulationResult.AnimationSamples> animationSamples) {
+                    Map<String, SimulationResult.AnimationSamples> animationSamples,
+                    Map<String, AnimationDefinition> definitions) {
             this.line = line;
             this.request = request;
             this.expressions = new SimulationExpressions(scriptSettings);
             this.presets = presets;
             this.animationSamples = animationSamples;
+            this.definitions = definitions;
             this.caster = new DummyEntity(new UUID(0L, 1L), "caster", "player",
                     request.casterMaxHealth(), request.casterHealth());
             for (int index = 1; index <= request.targetCount(); index++) {
@@ -477,6 +495,7 @@ public final class SimulationEngine {
                 case "require" -> requireStage(stage, next);
                 case "condition" -> conditionStage(stage, next);
                 case "set-var" -> setVarStage(stage, next);
+                case "timeline" -> timelineStage(stage, next);
                 default -> {
                     trace("unknown runtime stage " + type);
                     event("stage-unsupported", "stage", stageNo, "type", type);
@@ -536,6 +555,208 @@ public final class SimulationEngine {
             double up = stage.number("up", stage.number("upward", 0.35D));
             int live = (int) targets.stream().filter(target -> target.alive).count();
             event("knockback", "strength", strength, "up", up, "targets", live);
+        }
+
+        private void timelineStage(ActionStage stage, Runnable next) {
+            String rawAnimation = stage.string("animation", "").trim();
+            String id = canonicalAnimationId(rawAnimation);
+            AnimationDefinition definition = definitions.get(id);
+            if (definition == null) {
+                throw new AnimationException("ANIMATION_UNKNOWN", "未知时间线：" + rawAnimation);
+            }
+            if (definition.loop()) {
+                throw new IllegalArgumentException("timeline 阶段只支持非循环时间线：" + definition.id());
+            }
+            String presetName = stage.string("preset", "").trim();
+            ParticlePreset preset = presets.find(presetName).orElseThrow(() -> new AnimationException(
+                    "PRESET_UNKNOWN", "未知粒子预设：" + presetName));
+            int every = stage.integer("every", 1);
+            if (every < 1 || every > 72000) {
+                throw new IllegalArgumentException("timeline.every 必须在 1..72000 之间");
+            }
+            List<TimelineBinding> bindings = timelineBindings(stage, preset, definition);
+            validateTimelineRanges(definition, bindings);
+            List<TimelineSound> sounds = timelineSounds(stage, definition);
+            ResolvedParticlePreset base = presets.resolve(preset.id(), Map.of());
+            if (base.count() <= 0) {
+                throw new AnimationException("PRESET_LIMIT", "预设粒子数必须 > 0");
+            }
+            long duration = definition.durationTicks();
+            int emissions = 0;
+            for (long tick = 0L; tick <= duration; tick++) {
+                if (tick % every != 0L && tick != duration) {
+                    continue;
+                }
+                emissions++;
+                Map<String, Object> overrides = new LinkedHashMap<>();
+                for (TimelineBinding binding : bindings) {
+                    overrides.put(binding.parameter(),
+                            timelineValue(binding.schema(), binding.track().sample(tick)));
+                }
+                ResolvedParticlePreset resolved = presets.resolve(preset.id(), overrides);
+                if (resolved.count() <= 0) {
+                    throw new AnimationException("PRESET_LIMIT", "预设粒子数必须 > 0");
+                }
+            }
+            trace("timeline animation=" + definition.id()
+                    + " preset=" + preset.id()
+                    + " bindings=" + bindings.size()
+                    + " every=" + every
+                    + " ticks=" + duration
+                    + (sounds.isEmpty() ? "" : " sounds=" + sounds.size()));
+            event("timeline", "animation", definition.id(), "preset", preset.id(),
+                    "every", every, "bindings", bindings.size(), "emissions", emissions, "ticks", duration);
+            for (TimelineSound sound : sounds) {
+                if (sound.at() == 0L) {
+                    emitTimelineSound(sound, definition);
+                } else {
+                    schedule(sound.at(), () -> emitTimelineSound(sound, definition));
+                }
+            }
+            if (duration <= 0L) {
+                trace("timeline finished animation=" + definition.id() + " ticks=0");
+                next.run();
+                return;
+            }
+            schedule(duration, () -> {
+                trace("timeline finished animation=" + definition.id() + " ticks=" + duration);
+                next.run();
+            });
+        }
+
+        private void emitTimelineSound(TimelineSound sound, AnimationDefinition definition) {
+            event("sound", "key", sound.key(), "volume", sound.volume(), "pitch", sound.pitch(),
+                    "timeline", definition.id());
+            trace("timeline sound key=" + sound.key()
+                    + " tick=" + sound.at()
+                    + " volume=" + sound.volume()
+                    + " pitch=" + sound.pitch());
+        }
+
+        private List<TimelineSound> timelineSounds(ActionStage stage, AnimationDefinition definition) {
+            Object raw = stage.parameters().get("sounds");
+            if (raw == null) {
+                return List.of();
+            }
+            if (!(raw instanceof List<?> list)) {
+                throw new IllegalArgumentException("timeline.sounds 必须是音效提示列表");
+            }
+            List<TimelineSound> sounds = new ArrayList<>();
+            for (int index = 0; index < list.size(); index++) {
+                Object item = list.get(index);
+                String base = "timeline.sounds[" + index + "]";
+                if (!(item instanceof Map<?, ?> map)) {
+                    throw new IllegalArgumentException(base + " 必须是映射");
+                }
+                for (Object rawKey : map.keySet()) {
+                    String field = String.valueOf(rawKey);
+                    if (!java.util.Set.of("at", "key", "volume", "pitch").contains(field)) {
+                        throw new IllegalArgumentException(base + " 包含未知字段：" + field);
+                    }
+                }
+                Object keyRaw = map.get("key");
+                if (!(keyRaw instanceof CharSequence keyText) || keyText.toString().isBlank()) {
+                    throw new IllegalArgumentException(base + ".key 必须是非空音效 key");
+                }
+                Object atRaw = map.get("at");
+                double atNumber = atRaw instanceof Number number ? number.doubleValue() : Double.NaN;
+                if (!Double.isFinite(atNumber)
+                        || atNumber != Math.rint(atNumber)
+                        || atNumber < 0.0D
+                        || atNumber > 72000.0D) {
+                    throw new IllegalArgumentException(base + ".at 必须是 0..72000 的整数 tick");
+                }
+                long at = (long) atNumber;
+                if (at > definition.durationTicks()) {
+                    throw new IllegalArgumentException(base + ".at 不能超过时间线时长 "
+                            + definition.durationTicks() + " tick");
+                }
+                double volume = timelineSoundNumber(map, "volume", 1.0D, 0.0D, 10.0D, base + ".volume");
+                double pitch = timelineSoundNumber(map, "pitch", 1.0D, 0.5D, 2.0D, base + ".pitch");
+                sounds.add(new TimelineSound(at, keyText.toString().trim(), volume, pitch));
+            }
+            return List.copyOf(sounds);
+        }
+
+        private double timelineSoundNumber(Map<?, ?> map, String field, double fallback,
+                                           double min, double max, String path) {
+            Object raw = map.get(field);
+            if (raw == null) {
+                return fallback;
+            }
+            double value = raw instanceof Number number ? number.doubleValue() : Double.NaN;
+            if (!Double.isFinite(value) || value < min || value > max) {
+                throw new IllegalArgumentException(path + " 必须是 " + min + ".." + max + " 的数值");
+            }
+            return value;
+        }
+
+        private List<TimelineBinding> timelineBindings(ActionStage stage, ParticlePreset preset,
+                                                        AnimationDefinition definition) {
+            Object raw = stage.parameters().get("bindings");
+            if (raw == null) {
+                return List.of();
+            }
+            if (!(raw instanceof Map<?, ?> map)) {
+                throw new IllegalArgumentException("timeline.bindings 必须是「预设参数: 轨道名」映射");
+            }
+            List<TimelineBinding> bindings = new ArrayList<>();
+            for (Map.Entry<?, ?> entry : map.entrySet()) {
+                String parameterName = String.valueOf(entry.getKey()).trim().toLowerCase(Locale.ROOT);
+                if (parameterName.isEmpty()) {
+                    throw new IllegalArgumentException("timeline.bindings 参数名不能为空");
+                }
+                Object rawTrack = entry.getValue();
+                if (!(rawTrack instanceof CharSequence text) || text.toString().isBlank()) {
+                    throw new IllegalArgumentException(
+                            "timeline.bindings." + parameterName + " 必须是非空轨道名");
+                }
+                String trackName = text.toString().trim().toLowerCase(Locale.ROOT);
+                ParticleParameter schema = preset.parameter(parameterName).orElseThrow(() ->
+                        new AnimationException("PRESET_PARAMETER_UNKNOWN",
+                                "预设 " + preset.id() + " 不支持参数 " + parameterName));
+                if (schema.kind() == cc.wecraft.octant.api.animation.ParticleParameterKind.PARTICLE) {
+                    throw new AnimationException("PRESET_PARAMETER_INVALID",
+                            "预设参数 " + parameterName + " 不能绑定时间线轨道");
+                }
+                AnimationTrack track = definition.track(trackName).orElseThrow(() ->
+                        new IllegalArgumentException("时间线 " + definition.id() + " 没有轨道 " + trackName));
+                for (TimelineBinding existing : bindings) {
+                    if (existing.parameter().equals(parameterName)) {
+                        throw new IllegalArgumentException("timeline.bindings 重复参数：" + parameterName);
+                    }
+                }
+                bindings.add(new TimelineBinding(parameterName, schema, track));
+            }
+            return List.copyOf(bindings);
+        }
+
+        private void validateTimelineRanges(AnimationDefinition definition, List<TimelineBinding> bindings) {
+            if (bindings.isEmpty()) {
+                return;
+            }
+            java.util.SortedSet<Long> ticks = new java.util.TreeSet<>();
+            ticks.add(0L);
+            ticks.add(definition.durationTicks());
+            for (TimelineBinding binding : bindings) {
+                for (var keyframe : binding.track().keyframes()) {
+                    ticks.add(keyframe.tick());
+                }
+            }
+            for (TimelineBinding binding : bindings) {
+                for (long tick : ticks) {
+                    double numeric = ((Number) timelineValue(binding.schema(),
+                            binding.track().sample(tick))).doubleValue();
+                    if (!Double.isFinite(numeric)
+                            || numeric < binding.schema().min()
+                            || numeric > binding.schema().max()) {
+                        throw new AnimationException("PRESET_PARAMETER_INVALID",
+                                "参数 " + binding.parameter() + " 绑定轨道 " + binding.track().name()
+                                        + " 在 tick " + tick + " 取值 " + numeric
+                                        + " 必须在 " + binding.schema().min() + ".." + binding.schema().max());
+                    }
+                }
+            }
         }
 
         private void particle(ActionStage stage) {

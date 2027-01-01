@@ -10,7 +10,9 @@
      PRESET_PARAMETER_INVALID / PRESET_LIMIT；
   2. 玩家运行探针 `Animation run probe: passed=true` 恰好出现一次、零次 passed=false，
      且逐键匹配 play/frames=4/finished/finalValue=2.0/elapsed=3/inactive/rejected/
-     action=ok/alias=ok/actionInvalid=STAGE_FAILED/active=0/cleaned=true；
+     action=ok/alias=ok/actionInvalid=STAGE_FAILED/timeline=ok/timelineLoop=STAGE_FAILED/
+     active=0/cleaned=true；timeline=ok 证明真实玩家经 action.timeline 启动 3 tick 绑定
+     （radius）并成功阻塞返回，timelineLoop 证明循环时间线被 STAGE_FAILED 拒绝；
   3. 日志包含 `Config loaded: 16/17`、`Octant ready: 16 module(s)`、
      `Animation module enabled: animations=2, failed=0, presets=6` 与默认
      `Animation limits: maxTracks=8, maxKeyframes=64, maxDurationTicks=1200,
@@ -64,6 +66,8 @@ RUN_TOKENS = {
     "action": "ok",
     "alias": "ok",
     "actionInvalid": "STAGE_FAILED",
+    "timeline": "ok",
+    "timelineLoop": "STAGE_FAILED",
     "active": "0",
     "cleaned": "true",
 }

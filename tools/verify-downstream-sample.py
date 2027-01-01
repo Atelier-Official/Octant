@@ -326,12 +326,12 @@ def copy_project(src: pathlib.Path, dst: pathlib.Path) -> None:
     shutil.copytree(src, dst, ignore=shutil.ignore_patterns("build", ".gradle"))
 
 
-def make_jar_variant(src_jar: pathlib.Path, dst_jar: pathlib.Path, mutation: str) -> None:
+def make_jar_variant(src_jar: pathlib.Path, dst_jar: pathlib.Path, mutation: str, version: str) -> None:
     with zipfile.ZipFile(src_jar) as source, zipfile.ZipFile(dst_jar, "w", zipfile.ZIP_DEFLATED) as target:
         for item in source.infolist():
             data = source.read(item.filename)
             if mutation == "descriptor-not-expanded" and item.filename == "plugin.yml":
-                data = data.replace(b"version: '1.3.0'", b"version: '${version}'")
+                data = data.replace(f"version: '{version}'".encode("utf-8"), b"version: '${version}'")
             if mutation == "internal-ref" and item.filename == "cc/wecraft/sample/DownstreamSamplePlugin.class":
                 data = data + b"cc/wecraft/octant/internal/SimpleInternal"
             target.writestr(item, data)
@@ -389,7 +389,7 @@ def self_test(version: str, jar_path: pathlib.Path) -> int:
         project_negative("paper-required-false", lambda d: replace_text(
             d / "src/main/resources/paper-plugin.yml", "required: true", "required: false"))
         project_negative("descriptor-expanded-manually", lambda d: replace_text(
-            d / "src/main/resources/plugin.yml", "version: '${version}'", "version: '1.3.0'"))
+            d / "src/main/resources/plugin.yml", "version: '${version}'", f"version: '{version}'"))
         project_negative("java-internal-import", lambda d: replace_text(
             d / "src/main/java/cc/wecraft/sample/DownstreamSamplePlugin.java",
             "import cc.wecraft.octant.api.Octant;",
@@ -420,7 +420,7 @@ def self_test(version: str, jar_path: pathlib.Path) -> int:
             nonlocal rejected, total
             total += 1
             variant = temp_root / f"{label}.jar"
-            make_jar_variant(jar_path, variant, mutation)
+            make_jar_variant(jar_path, variant, mutation, version)
             checker = Checker()
             validate_jar(variant, version, checker)
             if checker.failures:

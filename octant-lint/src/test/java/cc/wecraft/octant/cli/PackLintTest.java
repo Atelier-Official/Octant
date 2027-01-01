@@ -24,7 +24,7 @@ class PackLintTest {
                 TestSupport.referencePackRoot(), "examples/reference-pack");
         LintReport report = analysis.report();
         assertEquals(10, report.filesScanned());
-        assertEquals(6, report.skillsLoaded());
+        assertEquals(7, report.skillsLoaded());
         assertEquals(3, report.animationsLoaded());
         assertEquals(11, report.presetCount());
         assertEquals(5, report.recipesLoaded());
@@ -34,9 +34,9 @@ class PackLintTest {
         assertTrue(report.ok(true));
         assertEquals(0, report.exitCode(true));
         assertTrue(report.issues().isEmpty(), () -> report.formatText(false, "test"));
-        String text = report.formatText(true, "1.3.0");
-        assertTrue(text.contains("files=10 skills=6 animations=3 presets=11 recipes=5 assets=5 errors=0 warnings=0"), text);
-        String json = report.toJson(true, "1.3.0");
+        String text = report.formatText(true, "1.4.0");
+        assertTrue(text.contains("files=10 skills=7 animations=3 presets=11 recipes=5 assets=5 errors=0 warnings=0"), text);
+        String json = report.toJson(true, "1.4.0");
         assertTrue(json.contains("\"recipes\": 5"), json);
         assertTrue(json.contains("\"assets\": 5"), json);
         assertTrue(json.contains("\"ok\": true"), json);

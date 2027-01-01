@@ -4,7 +4,11 @@ import cc.wecraft.octant.api.action.ActionDefinition;
 import cc.wecraft.octant.api.action.ActionDiagnostic;
 import cc.wecraft.octant.api.action.ActionLine;
 import cc.wecraft.octant.api.action.ActionStage;
+import cc.wecraft.octant.api.animation.AnimationDefinition;
 import cc.wecraft.octant.api.animation.AnimationException;
+import cc.wecraft.octant.api.animation.AnimationTrack;
+import cc.wecraft.octant.api.animation.ParticleParameter;
+import cc.wecraft.octant.api.animation.ParticleParameterKind;
 import cc.wecraft.octant.api.animation.ParticlePreset;
 import cc.wecraft.octant.api.animation.ParticlePresetService;
 import cc.wecraft.octant.api.animation.ResolvedParticlePreset;
@@ -74,6 +78,7 @@ final class ActionLint {
         STAGE_KEYS.put("require", Set.of("condition", "message"));
         STAGE_KEYS.put("condition", Set.of("condition"));
         STAGE_KEYS.put("set-var", Set.of("name", "value"));
+        STAGE_KEYS.put("timeline", Set.of("animation", "preset", "every", "bindings", "sounds"));
     }
 
     private ActionLint() {
@@ -94,6 +99,11 @@ final class ActionLint {
     }
 
     static Result load(Path root, LoadedConfigs configs, CustomItemHints hints) {
+        return load(root, configs, hints, Map.of());
+    }
+
+    static Result load(Path root, LoadedConfigs configs, CustomItemHints hints,
+                       Map<String, AnimationDefinition> animations) {
         Path directory = root.resolve("action").resolve("skills");
         List<Path> files = new ArrayList<>();
         if (Files.isDirectory(directory)) {
@@ -111,7 +121,7 @@ final class ActionLint {
         List<LintIssue> issues = new ArrayList<>();
         List<SkillOutcome> outcomes = new ArrayList<>();
         Map<String, String> definedAt = new LinkedHashMap<>();
-        Context context = createContext(configs, hints);
+        Context context = createContext(configs, hints, animations);
         Set<String> referencedPresets = context.referencedPresets();
         Map<String, ActionLine> compiledSkills = new LinkedHashMap<>();
 
@@ -131,7 +141,7 @@ final class ActionLint {
 
     private record Context(LoadedConfigs configs, ActionCompilerSupport compiler,
                            ParticlePresetService presets, Set<String> referencedPresets,
-                           CustomItemHints hints) {
+                           CustomItemHints hints, Map<String, AnimationDefinition> animations) {
     }
 
     /**
@@ -192,7 +202,8 @@ final class ActionLint {
         }
     }
 
-    private static Context createContext(LoadedConfigs configs, CustomItemHints hints) {
+    private static Context createContext(LoadedConfigs configs, CustomItemHints hints,
+                                         Map<String, AnimationDefinition> animations) {
         ActionCompilerSupport compiler = new ActionCompilerSupport(
                 new StageCatalog(),
                 configs.actionLimits(),
@@ -200,7 +211,8 @@ final class ActionLint {
         ParticlePresetService presets = new SimpleParticlePresetService(
                 configs.animationSettings().limits(),
                 configs.animationSettings().presets());
-        return new Context(configs, compiler, presets, new LinkedHashSet<>(), hints);
+        return new Context(configs, compiler, presets, new LinkedHashSet<>(), hints,
+                animations == null ? Map.of() : Map.copyOf(animations));
     }
 
     private static void lintFile(Path file, String rel, Context context,
@@ -653,6 +665,9 @@ final class ActionLint {
             if ("particle".equals(stage.type())) {
                 lintParticleStage(doc, rel, fullParamBase, stage, context, issues);
             }
+            if ("timeline".equals(stage.type())) {
+                lintTimelineStage(doc, rel, fullParamBase, stage, context, issues);
+            }
             if ("probability".equals(stage.type())) {
                 Object chance = stage.parameters().get("chance");
                 if (chance != null && (!(chance instanceof Number number) || !Double.isFinite(number.doubleValue()))) {
@@ -725,6 +740,238 @@ final class ActionLint {
             issues.add(LintIssue.error(error.code(), rel, path, doc.lineOf(path),
                     detail, "检查 particle 覆盖参数是否满足预设 schema 与 modules/animation.yml 的 limits"));
         }
+    }
+
+    private static void lintTimelineStage(YamlDocument doc, String rel, String paramBase, ActionStage stage,
+                                          Context context, List<LintIssue> issues) {
+        Map<String, Object> params = stage.parameters();
+        AnimationDefinition definition = null;
+        Object animationRaw = params.get("animation");
+        if (animationRaw != null && !(animationRaw instanceof String)) {
+            issues.add(LintIssue.error("LINT_TYPE", rel, paramBase + ".animation",
+                    doc.lineOf(paramBase + ".animation"),
+                    "timeline.animation 必须是字符串，实际为 " + ConfigLint.describe(animationRaw)));
+        } else if (animationRaw instanceof String animationName && !animationName.isBlank()) {
+            String raw = animationName.trim().toLowerCase(Locale.ROOT);
+            String canonical = raw.contains(":") ? raw : "octant:" + raw;
+            definition = context.animations().get(canonical);
+            if (definition == null) {
+                issues.add(LintIssue.error("ANIMATION_UNKNOWN", rel, paramBase + ".animation",
+                        doc.lineOf(paramBase + ".animation"),
+                        "未知时间线：" + animationName.trim(),
+                        "可用时间线：" + (context.animations().isEmpty() ? "（未加载 animations/*.yml）"
+                                : String.join(", ", new TreeSet<>(context.animations().keySet())))
+                                + "；短名按 octant: 命名空间解析"));
+            } else if (definition.loop()) {
+                issues.add(LintIssue.error("LINT_INVALID_VALUE", rel, paramBase + ".animation",
+                        doc.lineOf(paramBase + ".animation"),
+                        "循环时间线 `" + definition.id() + "` 不能用于阻塞式 timeline 阶段",
+                        "改用非循环时间线；循环时间线请通过 AnimationService.play 由代码管理句柄"));
+            }
+        }
+
+        ParticlePreset preset = null;
+        Object presetRaw = params.get("preset");
+        if (presetRaw != null && !(presetRaw instanceof String)) {
+            issues.add(LintIssue.error("LINT_TYPE", rel, paramBase + ".preset",
+                    doc.lineOf(paramBase + ".preset"),
+                    "timeline.preset 必须是字符串，实际为 " + ConfigLint.describe(presetRaw)));
+        } else if (presetRaw instanceof String presetName && !presetName.isBlank()) {
+            String name = presetName.trim();
+            Optional<ParticlePreset> found = context.presets().find(name);
+            if (found.isEmpty()) {
+                issues.add(LintIssue.error("PRESET_UNKNOWN", rel, paramBase + ".preset",
+                        doc.lineOf(paramBase + ".preset"),
+                        "未知粒子预设：" + name,
+                        "可用预设：" + String.join(", ", context.presets().ids())
+                                + "；可在 modules/animation.yml 的 presets 中声明"));
+            } else {
+                preset = found.get();
+                context.referencedPresets().add(preset.id());
+                try {
+                    ResolvedParticlePreset resolved = context.presets().resolve(preset.id(), Map.of());
+                    if (resolved.count() <= 0) {
+                        throw new AnimationException("PRESET_LIMIT", "预设粒子数必须 > 0");
+                    }
+                } catch (AnimationException error) {
+                    String detail = error.getMessage() == null ? "" : error.getMessage();
+                    issues.add(LintIssue.error(error.code(), rel, paramBase + ".preset",
+                            doc.lineOf(paramBase + ".preset"), detail,
+                            "检查 timeline.preset 的默认参数是否满足预设 schema 与 modules/animation.yml 的 limits"));
+                }
+            }
+        }
+
+        lintTimelineSounds(doc, rel, paramBase, params, definition, issues);
+
+        Object bindingsRaw = params.get("bindings");
+        if (bindingsRaw == null) {
+            return;
+        }
+        if (!(bindingsRaw instanceof Map<?, ?> bindings)) {
+            issues.add(LintIssue.error("LINT_TYPE", rel, paramBase + ".bindings",
+                    doc.lineOf(paramBase + ".bindings"),
+                    "timeline.bindings 必须是「预设参数: 轨道名」映射，实际为 "
+                            + ConfigLint.describe(bindingsRaw)));
+            return;
+        }
+        for (Map.Entry<?, ?> entry : bindings.entrySet()) {
+            String rawParam = String.valueOf(entry.getKey()).trim().toLowerCase(Locale.ROOT);
+            String bindingPath = paramBase + ".bindings." + rawParam;
+            if (!(entry.getValue() instanceof String trackName) || trackName.isBlank()) {
+                issues.add(LintIssue.error("LINT_TYPE", rel, bindingPath, doc.lineOf(bindingPath),
+                        "timeline.bindings." + rawParam + " 必须是非空轨道名字符串",
+                        "例如 `radius: radius`"));
+                continue;
+            }
+            if (preset == null) {
+                continue;
+            }
+            Optional<ParticleParameter> parameterOpt = preset.parameter(rawParam);
+            if (parameterOpt.isEmpty()) {
+                issues.add(LintIssue.error("PRESET_PARAMETER_UNKNOWN", rel, bindingPath,
+                        doc.lineOf(bindingPath),
+                        "预设 " + preset.id() + " 不支持参数 " + rawParam,
+                        "可用参数：" + String.join(", ", preset.parameters().stream()
+                                .map(ParticleParameter::name).toList())));
+                continue;
+            }
+            ParticleParameter schema = parameterOpt.get();
+            if (schema.kind() == ParticleParameterKind.PARTICLE) {
+                issues.add(LintIssue.error("PRESET_PARAMETER_INVALID", rel, bindingPath,
+                        doc.lineOf(bindingPath),
+                        "粒子参数 " + rawParam + " 不能绑定时间线轨道",
+                        "时间线轨道只驱动数值参数；粒子类型请直接写在预设中"));
+                continue;
+            }
+            if (definition == null) {
+                continue;
+            }
+            Optional<AnimationTrack> trackOpt = definition.track(trackName.trim().toLowerCase(Locale.ROOT));
+            if (trackOpt.isEmpty()) {
+                issues.add(LintIssue.error("LINT_UNKNOWN_TRACK", rel, bindingPath, doc.lineOf(bindingPath),
+                        "时间线 " + definition.id() + " 没有轨道 " + trackName.trim(),
+                        "可用轨道：" + String.join(", ", definition.tracks().stream()
+                                .map(AnimationTrack::name).toList())));
+                continue;
+            }
+            AnimationTrack track = trackOpt.get();
+            String rangeProblem = timelineBindingRangeProblem(schema, track, definition);
+            if (rangeProblem != null) {
+                issues.add(LintIssue.error("PRESET_PARAMETER_INVALID", rel, bindingPath,
+                        doc.lineOf(bindingPath), rangeProblem,
+                        "调整轨道关键帧使采样值落在参数 " + rawParam + " 的 "
+                                + schema.min() + ".." + schema.max() + "（整数参数按四舍五入校验）"));
+            }
+        }
+    }
+
+    private static void lintTimelineSounds(YamlDocument doc, String rel, String paramBase,
+                                           Map<String, Object> params, AnimationDefinition definition,
+                                           List<LintIssue> issues) {
+        Object soundsRaw = params.get("sounds");
+        if (soundsRaw == null) {
+            return;
+        }
+        String base = paramBase + ".sounds";
+        if (!(soundsRaw instanceof List<?> list)) {
+            issues.add(LintIssue.error("LINT_TYPE", rel, base, doc.lineOf(base),
+                    "timeline.sounds 必须是音效提示列表，实际为 " + ConfigLint.describe(soundsRaw),
+                    "例如 `sounds: [{ at: 0, key: entity.blaze.shoot, volume: 1.0, pitch: 0.8 }]`"));
+            return;
+        }
+        java.util.Set<String> allowed = java.util.Set.of("at", "key", "volume", "pitch");
+        for (int index = 0; index < list.size(); index++) {
+            Object item = list.get(index);
+            String cuePath = base + "[" + index + "]";
+            if (!(item instanceof Map<?, ?> cue)) {
+                issues.add(LintIssue.error("LINT_TYPE", rel, cuePath, doc.lineOf(cuePath),
+                        "音效提示必须是映射，实际为 " + ConfigLint.describe(item),
+                        "每项包含必填 `at`（tick）与 `key`，可选 `volume` 0..10、`pitch` 0.5..2"));
+                continue;
+            }
+            for (Object rawKey : cue.keySet()) {
+                String field = String.valueOf(rawKey);
+                if (!allowed.contains(field)) {
+                    String fieldPath = cuePath + "." + field;
+                    issues.add(LintIssue.warning("LINT_IGNORED_KEY", rel, fieldPath, doc.lineOf(fieldPath),
+                            "时间线音效提示不读取字段 `" + field + "`（可能拼写错误）",
+                            "允许的字段：at、key、volume、pitch"));
+                }
+            }
+            String keyPath = cuePath + ".key";
+            if (!cue.containsKey("key")) {
+                issues.add(LintIssue.error("LINT_MISSING_FIELD", rel, keyPath, doc.lineOf(keyPath),
+                        "音效提示缺少 key", "例如 `key: entity.blaze.shoot`"));
+            } else if (!(cue.get("key") instanceof String keyName) || keyName.isBlank()) {
+                issues.add(LintIssue.error("LINT_TYPE", rel, keyPath, doc.lineOf(keyPath),
+                        "音效 key 必须是非空字符串"));
+            }
+            String atPath = cuePath + ".at";
+            if (!cue.containsKey("at")) {
+                issues.add(LintIssue.error("LINT_MISSING_FIELD", rel, atPath, doc.lineOf(atPath),
+                        "音效提示缺少 at", "例如 `at: 0` 表示时间线 tick 0 触发"));
+            } else if (!(cue.get("at") instanceof Number atNumber)) {
+                issues.add(LintIssue.error("LINT_TYPE", rel, atPath, doc.lineOf(atPath),
+                        "音效提示 at 必须是整数 tick，实际为 " + ConfigLint.describe(cue.get("at"))));
+            } else {
+                double tick = atNumber.doubleValue();
+                if (!Double.isFinite(tick) || tick != Math.rint(tick) || tick < 0.0D || tick > 72000.0D) {
+                    issues.add(LintIssue.error("LINT_RANGE", rel, atPath, doc.lineOf(atPath),
+                            "音效提示 at 必须是 0..72000 的整数 tick，实际为 " + ConfigLint.describe(cue.get("at"))));
+                } else if (definition != null && tick > definition.durationTicks()) {
+                    issues.add(LintIssue.error("LINT_RANGE", rel, atPath, doc.lineOf(atPath),
+                            "音效提示 at=" + (long) tick + " 超出时间线 " + definition.id()
+                                    + " 时长 " + definition.durationTicks() + " tick",
+                            "at 必须在 0.." + definition.durationTicks() + " 内"));
+                }
+            }
+            lintTimelineSoundNumber(doc, rel, cue, "volume", 0.0D, 10.0D, cuePath, issues);
+            lintTimelineSoundNumber(doc, rel, cue, "pitch", 0.5D, 2.0D, cuePath, issues);
+        }
+    }
+
+    private static void lintTimelineSoundNumber(YamlDocument doc, String rel, Map<?, ?> cue,
+                                                String field, double min, double max,
+                                                String cuePath, List<LintIssue> issues) {
+        if (!cue.containsKey(field)) {
+            return;
+        }
+        Object raw = cue.get(field);
+        String path = cuePath + "." + field;
+        if (!(raw instanceof Number number)) {
+            issues.add(LintIssue.error("LINT_TYPE", rel, path, doc.lineOf(path),
+                    "音效提示 " + field + " 必须是数值，实际为 " + ConfigLint.describe(raw)));
+            return;
+        }
+        double value = number.doubleValue();
+        if (!Double.isFinite(value) || value < min || value > max) {
+            issues.add(LintIssue.error("LINT_RANGE", rel, path, doc.lineOf(path),
+                    "音效提示 " + field + " 必须在 " + min + ".." + max + " 内，实际为 "
+                            + ConfigLint.describe(raw)));
+        }
+    }
+
+    private static String timelineBindingRangeProblem(ParticleParameter schema, AnimationTrack track,
+                                                      AnimationDefinition definition) {
+        java.util.SortedSet<Long> ticks = new TreeSet<>();
+        ticks.add(0L);
+        ticks.add(definition.durationTicks());
+        for (var keyframe : track.keyframes()) {
+            ticks.add(keyframe.tick());
+        }
+        for (long tick : ticks) {
+            double raw = track.sample(tick);
+            if (!Double.isFinite(raw)) {
+                return "轨道 " + track.name() + " 在 tick " + tick + " 采样值不是有限数";
+            }
+            double value = schema.kind() == ParticleParameterKind.INTEGER ? Math.round(raw) : raw;
+            if (value < schema.min() || value > schema.max()) {
+                return "轨道 " + track.name() + " 在 tick " + tick + " 取值 " + value
+                        + " 超出参数范围 " + schema.min() + ".." + schema.max();
+            }
+        }
+        return null;
     }
 
     private static void lintUnreferencedPresets(Path root, LoadedConfigs configs,

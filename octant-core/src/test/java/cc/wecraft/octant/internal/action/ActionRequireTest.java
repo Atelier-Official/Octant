@@ -115,7 +115,7 @@ class ActionRequireTest {
 
     @Test
     void stageCatalogRegistersRequireAsTwentyFirstBuiltin() {
-        assertEquals(23, CATALOG.descriptors().size());
+        assertEquals(24, CATALOG.descriptors().size());
         assertTrue(CATALOG.supports("require"));
         assertFalse(CATALOG.custom("require"));
         var descriptor = CATALOG.find("require");

@@ -13,7 +13,7 @@ import java.util.List;
  */
 public final class OctantBench {
 
-    public static final String VERSION = "1.3.0";
+    public static final String VERSION = "1.4.0";
     public static final String DEFAULT_ROOT = "examples/lint/clean";
 
     private static final List<String> REQUIRED_FILES = List.of(

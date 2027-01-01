@@ -19,7 +19,7 @@ import zipfile
 
 import verify_common as common
 
-EXPECTED_VERSION = "1.3.0"
+EXPECTED_VERSION = "1.4.0"
 EXPECTED_ROUNDS = 3
 EXPECTED_WARMUP = 1
 CASE_NAMES = [

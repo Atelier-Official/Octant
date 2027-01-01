@@ -38,7 +38,17 @@ import verify_common as common
 
 REPO_ROOT = common.REPO_ROOT
 RUNTIME = REPO_ROOT / ".runtime-test"
-VERSION = "1.3.0"
+
+
+def _current_version() -> str:
+    text = (REPO_ROOT / "gradle.properties").read_text(encoding="utf-8")
+    match = re.search(r"^octantVersion=(.+)$", text, re.MULTILINE)
+    if not match:
+        raise SystemExit("octantVersion not found in gradle.properties")
+    return match.group(1).strip()
+
+
+VERSION = _current_version()
 # 服务端自身运行时缓存（非世界/插件/配置）：从模板目录预置到全新工作目录，
 # 避免把 Maven/Paper 首次下载耗时算进“冷启动”，并保证离线可复现。
 RUNTIME_CACHE_DIRS = ("cache", "libraries", "versions", "bundler", ".paper")

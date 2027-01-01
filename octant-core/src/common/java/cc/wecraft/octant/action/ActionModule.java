@@ -13,6 +13,7 @@ import cc.wecraft.octant.api.action.StageHandler;
 import cc.wecraft.octant.api.action.StageRegistrationService;
 import cc.wecraft.octant.api.action.StageRegistry;
 import cc.wecraft.octant.api.action.TriggerRegistry;
+import cc.wecraft.octant.api.animation.AnimationService;
 import cc.wecraft.octant.api.animation.ParticlePresetService;
 import cc.wecraft.octant.api.script.ExpressionEngine;
 import cc.wecraft.octant.api.text.TextService;
@@ -113,7 +114,8 @@ public final class ActionModule implements OctantModule {
                 api.scheduler(), text,
                 () -> api.services().find(ActionEnergyProvider.class),
                 customStages, requireGate,
-                () -> api.services().find(ParticlePresetService.class).orElse(null));
+                () -> api.services().find(ParticlePresetService.class).orElse(null),
+                () -> api.services().find(AnimationService.class).orElse(null));
         service = new SimpleActionService(compiler, runner, stages, triggerRegistry);
         stageRegistration = new SimpleStageRegistrationService(catalog, customStages, service);
 

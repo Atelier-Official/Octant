@@ -25,7 +25,7 @@ import java.util.TreeSet;
  */
 public final class OctantLint {
 
-    public static final String VERSION = "1.3.0";
+    public static final String VERSION = "1.4.0";
     public static final String DEFAULT_ROOT = "plugins/Octant";
 
     private OctantLint() {

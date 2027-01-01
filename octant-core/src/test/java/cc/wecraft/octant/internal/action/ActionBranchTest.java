@@ -171,7 +171,7 @@ class ActionBranchTest {
 
     @Test
     void stageCatalogRegistersConditionAndSetVar() {
-        assertEquals(23, CATALOG.descriptors().size());
+        assertEquals(24, CATALOG.descriptors().size());
         assertTrue(CATALOG.supports("condition"));
         assertTrue(CATALOG.supports("set-var"));
         assertFalse(CATALOG.custom("condition"));
