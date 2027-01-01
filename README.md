@@ -98,7 +98,7 @@
 
 ### 校验发布物与签名
 
-从 Release 下载全部资产后，在资产所在目录做两层独立校验：
+从 Release 下载全部资产后，在资产所在目录做完整性与签名校验：
 
 ```bash
 # 1) 核对 8 个正式构件 SHA-256（SBOM、LICENSE/NOTICE 与签名包不在清单内）
@@ -113,10 +113,10 @@ cosign verify-blob --bundle SHA256SUMS.txt.sigstore.json \
 
 `Octant-1.3.0-sbom.cdx.json.sigstore.json` 用同样方式验证，只需替换 `--bundle` 与末尾文件名。v1.3.0 的签名包是在 `main` 上通过 `workflow_dispatch` 生成的，因此证书身份为 `...@refs/heads/main`；后续 Release 发布由 `release: published` 自动签名，证书身份对应 `...@refs/tags/<tag>`（请按实际 tag 替换）。
 
-SBOM 遵循 CycloneDX 1.5，可用随仓库提供的官方 JSON Schema 与脚本做离线校验（需要 `python -m pip install jsonschema`）：
+SBOM 遵循 CycloneDX 1.5。克隆仓库后，可在仓库根目录用随仓库提供的官方 JSON Schema 与脚本做离线校验（需要 `python -m pip install jsonschema`；`--sbom` 指向下载的 SBOM 文件）：
 
 ```bash
-python tools/verify-sbom-schema.py --sbom Octant-1.3.0-sbom.cdx.json
+python tools/verify-sbom-schema.py --sbom /path/to/Octant-1.3.0-sbom.cdx.json
 ```
 
 ### 从源码构建
