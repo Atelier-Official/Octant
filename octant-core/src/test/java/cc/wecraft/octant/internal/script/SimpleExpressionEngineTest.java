@@ -420,7 +420,10 @@ class SimpleExpressionEngineTest {
 
     @Test
     void concurrentEvaluationsAreIsolatedAndThreadSafe() throws Exception {
-        SimpleExpressionEngine shared = new SimpleExpressionEngine(LIMITS, VARS);
+        // 本用例验证共享引擎与缓存的并发隔离，不验证超时边界；默认 5ms 墙钟预算在共享 CI 上会因调度抖动误报，
+        // 超时语义由带注入时钟的 timeoutIsMeasuredPerEvaluationWithInjectedClock 确定性覆盖。
+        SimpleExpressionEngine shared = new SimpleExpressionEngine(
+                new ExpressionLimits(512, 128, 16, 1000, 256), VARS);
         String source = "min(health, 20) * 2 + level";
         int threads = 8;
         int iterations = 150;
