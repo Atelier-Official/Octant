@@ -102,7 +102,8 @@ class OctantBenchCliTest {
     @SuppressWarnings("unchecked")
     void jsonReportMatchesSchemaAndAllChecks() {
         CliResult result = runCli("--root", cleanRoot().toString(), "--json", "--rounds", "2", "--warmup", "1");
-        assertEquals(0, result.code(), result.stderr());
+        assertEquals(0, result.code(), () -> "退出码=" + result.code() + "\nstdout=" + result.stdout()
+                + "\nstderr=" + result.stderr());
         assertTrue(result.stderr().isEmpty());
         Map<String, Object> report = parse(result.stdout());
 
