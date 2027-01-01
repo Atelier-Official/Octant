@@ -235,7 +235,8 @@ def run_harness(javac: pathlib.Path, java: pathlib.Path, root: pathlib.Path, sql
         return None, [f"harness compile failed: {(compiled.stdout or '').strip()[:500]}"]
 
     run_cp = os.pathsep.join(str(p) for p in (classes, core, api, sqlite, slf4j))
-    result = common.run_process([str(java), "-Dfile.encoding=UTF-8", "-cp", run_cp, "PersistenceCheck"])
+    result = common.run_process([str(java), "--enable-native-access=ALL-UNNAMED",
+                                 "-Dfile.encoding=UTF-8", "-cp", run_cp, "PersistenceCheck"])
     stdout = (result.stdout or "").strip()
     (work / "harness.log").write_text(stdout + "\n", encoding="utf-8")
     if result.returncode != 0:

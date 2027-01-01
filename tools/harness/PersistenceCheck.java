@@ -376,7 +376,7 @@ public final class PersistenceCheck {
         //    父进程重新打开，WAL 恢复后已 flush 的 500 条必须完整，未 flush 的只能缺失或完整。
         Path crashDir = root.resolve("crash");
         String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
-        Process process = new ProcessBuilder(java, "-Dfile.encoding=UTF-8", "-cp",
+        Process process = new ProcessBuilder(java, "--enable-native-access=ALL-UNNAMED", "-Dfile.encoding=UTF-8", "-cp",
                 System.getProperty("java.class.path"), PersistenceCheck.class.getName(),
                 "--crash-child", crashDir.toString(), String.valueOf(CRASH_FLUSHED), String.valueOf(CRASH_UNFLUSHED))
                 .redirectErrorStream(true)

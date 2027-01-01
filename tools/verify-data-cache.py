@@ -72,7 +72,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     run_cp = os.pathsep.join(str(p) for p in (classes, core, api, sqlite, slf4j))
-    result = common.run_process([str(java), "-Dfile.encoding=UTF-8", "-cp", run_cp, "DataCacheCheck"])
+    result = common.run_process([str(java), "--enable-native-access=ALL-UNNAMED",
+                                 "-Dfile.encoding=UTF-8", "-cp", run_cp, "DataCacheCheck"])
     output = result.stdout or ""
     log.write_text(output, encoding="utf-8")
     sys.stdout.write(output)
