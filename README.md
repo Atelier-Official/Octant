@@ -96,6 +96,29 @@
 3. 日志出现 `Octant ready: N module(s)` 表示框架就绪。
 4. 在控制台或 OP 账号执行 `/octant status` 与 `/octant doctor`，确认 `verdict=PASS` 后按需启用模块。
 
+### 校验发布物与签名
+
+从 Release 下载全部资产后，在资产所在目录做两层独立校验：
+
+```bash
+# 1) 核对 8 个正式构件 SHA-256（SBOM、LICENSE/NOTICE 与签名包不在清单内）
+sha256sum -c SHA256SUMS.txt
+
+# 2) 用 cosign 验证 Sigstore 无密钥签名（GitHub Actions OIDC 签发）
+cosign verify-blob --bundle SHA256SUMS.txt.sigstore.json \
+  --certificate-identity "https://github.com/Atelier-Official/Octant/.github/workflows/release-sign.yml@refs/heads/main" \
+  --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+  SHA256SUMS.txt
+```
+
+`Octant-1.3.0-sbom.cdx.json.sigstore.json` 用同样方式验证，只需替换 `--bundle` 与末尾文件名。v1.3.0 的签名包是在 `main` 上通过 `workflow_dispatch` 生成的，因此证书身份为 `...@refs/heads/main`；后续 Release 发布由 `release: published` 自动签名，证书身份对应 `...@refs/tags/<tag>`（请按实际 tag 替换）。
+
+SBOM 遵循 CycloneDX 1.5，可用随仓库提供的官方 JSON Schema 与脚本做离线校验（需要 `python -m pip install jsonschema`）：
+
+```bash
+python tools/verify-sbom-schema.py --sbom Octant-1.3.0-sbom.cdx.json
+```
+
 ### 从源码构建
 
 需要 JDK 21 与 JDK 25。若本机 JDK 路径与 `gradle.properties` 中的默认路径不同，请先调整 `org.gradle.java.installations.paths` 或设置对应环境变量（例如 `JAVA_HOME`）。
@@ -229,6 +252,7 @@ Octant/
 | 真实服务端 | Paper / Spigot × 1.21.11 / 26.3 四端探针覆盖模块启动、技能、脚本、资源包资产、动画、菜单模型、运维命令、备份/还原与性能长稳 |
 | 持久化与备份 | SQLite / MySQL 批量写测试、冷备校验/还原/轮转与隔离 MySQL 演练；单机样本，不构成数据库 SLA |
 | 持续集成 | GitHub Actions 执行构建、单测、`apiCheck`（以 `api-baseline/octant-api.txt` 为准，缺失或不一致即失败）、`compatCheck`、下游 starter、离线门禁与夜间四端冒烟；真实服务端/MySQL 演练需本机模板，不在云端 runner 运行 |
+| 发布供应链 | Release 资产附 `SHA256SUMS.txt`、CycloneDX 1.5 SBOM（官方 JSON Schema 校验）与 Sigstore 无密钥签名包（`.sigstore.json`，可用 `cosign` 独立验签） |
 
 本地复核构建与常用门禁：
 
