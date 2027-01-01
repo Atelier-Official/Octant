@@ -1,0 +1,86 @@
+name: Release Sign
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "已发布 Release 的 tag（例如 v1.3.0）"
+        required: true
+        default: "v1.3.0"
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: release-sign-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    name: Sign release checksums and SBOM (Sigstore keyless)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Checkout workflow source
+        uses: actions/checkout@v4
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v3
+
+      - name: Download published release assets
+        run: |
+          set -euo pipefail
+          rm -rf release-assets
+          mkdir -p release-assets
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir release-assets
+          ls -la release-assets
+
+      - name: Verify SHA256SUMS before signing
+        run: |
+          set -euo pipefail
+          cd release-assets
+          sha256sum -c SHA256SUMS.txt
+
+      - name: Sign checksums and SBOM with Sigstore keyless OIDC
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          files=(
+            "release-assets/SHA256SUMS.txt"
+            "release-assets/Octant-${version}-sbom.cdx.json"
+          )
+          for file in "${files[@]}"; do
+            test -s "$file"
+            cosign sign-blob --yes --bundle "${file}.sigstore.json" "$file"
+          done
+
+      - name: Verify signature bundles before upload
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          identity="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release-sign.yml@${GITHUB_REF}"
+          echo "expected identity: ${identity}"
+          for file in \
+            "release-assets/SHA256SUMS.txt" \
+            "release-assets/Octant-${version}-sbom.cdx.json"; do
+            cosign verify-blob \
+              --bundle "${file}.sigstore.json" \
+              --certificate-identity "${identity}" \
+              --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+              "$file"
+          done
+
+      - name: Upload signature bundles to the GitHub Release
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          gh release upload "$TAG" \
+            release-assets/SHA256SUMS.txt.sigstore.json \
+            "release-assets/Octant-${version}-sbom.cdx.json.sigstore.json" \
+            --repo "$GITHUB_REPOSITORY" --clobber
