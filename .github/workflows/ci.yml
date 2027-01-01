@@ -21,6 +21,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Check Gradle wrapper executable
+        run: test -x gradlew
+
       # 1.21 线要 JDK 21，26 线要 JDK 25；两个都装，由 Gradle toolchain 按模块挑。
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -46,8 +49,12 @@ jobs:
       - name: Syntax check Python gate tools
         run: python3 -m compileall -q tools
 
+      - name: Verify API baseline is tracked
+        run: test -s api-baseline/octant-api.txt
+
       # 单任务覆盖：依赖校验、api/core-121/core-26 编译、:octant-core:test 单测、
-      # apiCheck 签名比对、compatCheck 双基线样例、octant-libs/nms 与 dist/<版本> 产物校验。
+      # apiCheck 签名/描述符比对（基线缺失即失败）、compatCheck 双基线样例、
+      # octant-libs/nms 与 dist/<版本> 产物校验。
       - name: Build, test, apiCheck, compatCheck, dist
         run: ./gradlew build --console=plain
 

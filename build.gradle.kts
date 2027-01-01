@@ -29,7 +29,7 @@ fun apiSnapshotText(classesDir: File): String {
         .sorted()
         .toList()
     val blocks = names.map { name ->
-        val process = ProcessBuilder(javap.absolutePath, "-public", "-cp", classesDir.absolutePath, name)
+        val process = ProcessBuilder(javap.absolutePath, "-public", "-s", "-cp", classesDir.absolutePath, name)
             .redirectErrorStream(true)
             .start()
         val text = process.inputStream.bufferedReader(Charsets.UTF_8).use { reader -> reader.readText() }
@@ -71,15 +71,16 @@ tasks.register("printVersion") {
 }
 
 /*
- * apiSnapshot：把 octant-api 当前 public 签名写回 docs/api-snapshot.txt。
+ * apiSnapshot：把 octant-api 当前 public 签名与 JVM 描述符写回 api-baseline/octant-api.txt。
  * 仅在确实要更新基线时手动运行；日常构建走 apiCheck，只比较不写基线。
+ * 基线放在非 docs 路径，公开仓库同样携带，供外部贡献者与 CI 强制校验。
  */
 val apiSnapshot by tasks.registering {
     group = "documentation"
-    description = "生成 octant-api 的 public 签名基线 docs/api-snapshot.txt"
+    description = "生成 octant-api 的 public 签名基线 api-baseline/octant-api.txt"
     dependsOn(":octant-api:classes")
     val classes = apiClassesDir
-    val baseline = layout.projectDirectory.file("docs/api-snapshot.txt")
+    val baseline = layout.projectDirectory.file("api-baseline/octant-api.txt")
     outputs.file(baseline)
     outputs.upToDateWhen { false }
     doLast {
@@ -92,21 +93,20 @@ val apiSnapshot by tasks.registering {
 }
 
 /*
- * apiCheck：构建末尾对比当前签名与基线，不一致直接失败，避免下游编译期契约被悄悄改掉。
- * 基线缺失时只警告不失败——新克隆的仓库先跑一次 apiSnapshot 建立基线。
+ * apiCheck：构建末尾对比当前签名与基线，不一致直接失败，避免下游编译期/二进制契约被悄悄改掉。
+ * 基线是仓库的一部分（api-baseline/octant-api.txt）；缺失即失败，禁止在 CI 里静默跳过。
  */
 val apiCheck by tasks.registering {
     group = "verification"
-    description = "对比 octant-api 的 public 签名与 docs/api-snapshot.txt"
+    description = "对比 octant-api 的 public 签名与 api-baseline/octant-api.txt"
     dependsOn(":octant-api:classes")
     val classes = apiClassesDir
-    val baseline = layout.projectDirectory.file("docs/api-snapshot.txt")
+    val baseline = layout.projectDirectory.file("api-baseline/octant-api.txt")
     val current = layout.buildDirectory.file("api-snapshot-current.txt")
     doLast {
         val baselineFile = baseline.asFile
         if (!baselineFile.isFile) {
-            logger.warn("apiCheck: 缺少基线 ${baselineFile.absolutePath}，跳过；先运行 gradlew apiSnapshot")
-            return@doLast
+            throw GradleException("apiCheck: 缺少 API 基线 ${baselineFile.absolutePath}；请恢复基线，或确认变更后运行 gradlew apiSnapshot")
         }
         val text = apiSnapshotText(classes.get().asFile)
         val currentFile = current.get().asFile

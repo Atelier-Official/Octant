@@ -202,6 +202,7 @@ python tools/verify-bench.py
 ```text
 Octant/
 ├── assets/                README 标题横幅与展示资源
+├── api-baseline/          公开 API 签名与 JVM 描述符基线（apiCheck 强制比对）
 ├── octant-api/            公开 API 契约（Java 21，无实现依赖）
 ├── octant-core/           1.21 线内核（Spigot 基线 + Paper 增强）
 ├── octant-core-26/        26.x 线内核与加载器
@@ -227,7 +228,7 @@ Octant/
 | 离线门禁 | 下游 starter、lint、参考内容包、持久化、备份、性能基线与工具自测均有 Python 门禁脚本；`tools/verify-*.py --self-test` 使用独立合成夹具防假绿 |
 | 真实服务端 | Paper / Spigot × 1.21.11 / 26.3 四端探针覆盖模块启动、技能、脚本、资源包资产、动画、菜单模型、运维命令、备份/还原与性能长稳 |
 | 持久化与备份 | SQLite / MySQL 批量写测试、冷备校验/还原/轮转与隔离 MySQL 演练；单机样本，不构成数据库 SLA |
-| 持续集成 | GitHub Actions 执行构建、单测、`apiCheck`（仓库含 API 基线时）、`compatCheck`、下游 starter、离线门禁与夜间四端冒烟；真实服务端/MySQL 演练需本机模板，不在云端 runner 运行 |
+| 持续集成 | GitHub Actions 执行构建、单测、`apiCheck`（以 `api-baseline/octant-api.txt` 为准，缺失或不一致即失败）、`compatCheck`、下游 starter、离线门禁与夜间四端冒烟；真实服务端/MySQL 演练需本机模板，不在云端 runner 运行 |
 
 本地复核构建与常用门禁：
 
