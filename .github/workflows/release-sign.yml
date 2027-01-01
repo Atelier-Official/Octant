@@ -37,6 +37,43 @@ jobs:
         with:
           cosign-release: "v2.5.2"
 
+      - name: Wait for release assets to finish uploading
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          required=(
+            "LICENSE"
+            "NOTICE"
+            "SHA256SUMS.txt"
+            "Octant-${version}-sbom.cdx.json"
+            "Octant-${version}-libs.zip"
+            "Octant-${version}-libs.zip.sha256"
+            "Octant-${version}-mc1.21.jar"
+            "Octant-${version}-mc26.jar"
+            "octant-api-${version}.jar"
+            "octant-api-${version}-sources.jar"
+            "octant-api-${version}-javadoc.jar"
+            "octant-lint-${version}.jar"
+            "octant-bench-${version}.jar"
+          )
+          for attempt in $(seq 1 60); do
+            names="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' || true)"
+            missing=0
+            for file in "${required[@]}"; do
+              if ! grep -Fxq "$file" <<<"$names"; then
+                echo "waiting for asset: $file"
+                missing=1
+              fi
+            done
+            if [ "$missing" -eq 0 ]; then
+              echo "all ${#required[@]} release assets are visible"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "timed out waiting for release assets to finish uploading" >&2
+          exit 1
+
       - name: Download published release assets
         run: |
           set -euo pipefail
