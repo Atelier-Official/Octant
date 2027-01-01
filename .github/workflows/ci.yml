@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build (JDK 21 + 25)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 1.21 线要 JDK 21，26 线要 JDK 25；两个都装，由 Gradle toolchain 按模块挑。
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # setup-java 导出 JAVA_HOME_21_X64 / JAVA_HOME_25_X64；把它俩登记为 Gradle toolchain 来源。
+      - name: Configure Gradle toolchains
+        run: |
+          mkdir -p "$HOME/.gradle"
+          echo "org.gradle.java.installations.fromEnv=JAVA_HOME_21_X64,JAVA_HOME_25_X64" >> "$HOME/.gradle/gradle.properties"
+
+      - name: Syntax check Python gate tools
+        run: python3 -m compileall -q tools
+
+      # 单任务覆盖：依赖校验、api/core-121/core-26 编译、:octant-core:test 单测、
+      # apiCheck 签名比对、compatCheck 双基线样例、octant-libs/nms 与 dist/<版本> 产物校验。
+      - name: Build, test, apiCheck, compatCheck, dist
+        run: ./gradlew build --console=plain
+
+      - name: Publish octant-api to project repo
+        run: ./gradlew :octant-api:publishAllPublicationsToProjectRepoRepository --console=plain
+
+      - name: Build downstream sample jar from repo coordinates
+        run: ./gradlew -p examples/downstream-sample clean jar --console=plain
+
+      - name: Offline gate - downstream starter sample
+        run: |
+          python3 tools/verify-downstream-sample.py
+          python3 tools/verify-downstream-sample.py --self-test
+
+      # 只跑门禁脚本自身的合成夹具自测；真实 Scoria/Veyra 仓库不在 runner 上，不冒充真实下游回归。
+      - name: Offline gate - real downstream gate self-test
+        run: python3 tools/verify-real-downstream.py --self-test
+
+      - name: Offline gate - util
+        run: python3 tools/verify-util.py
+
+      - name: Offline gate - data cache
+        run: python3 tools/verify-data-cache.py
+
+      - name: Offline gate - persistence batch write
+        run: python3 tools/verify-persistence.py --self-test
+
+      - name: Offline gate - backup automation & preflight
+        run: python3 tools/verify-backup.py --self-test
+
+      - name: Offline gate - lint & simulate
+        run: python3 tools/verify-lint.py
+
+      - name: Offline gate - reference content pack
+        run: python3 tools/verify-reference-pack.py --self-test
+
+      - name: Strict lint of reference content pack
+        run: python3 tools/octant-lint.py lint --strict examples/reference-pack
+
+      - name: Offline gate - performance bench
+        run: python3 tools/verify-bench.py
+
+      - name: Offline gate - real-server performance baseline
+        run: python3 tools/verify-perf.py --baseline --self-test
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-test-reports
+          path: |
+            octant-core/build/reports/tests/
+            octant-core/build/test-results/
+            octant-lint/build/reports/tests/
+            octant-lint/build/test-results/
+            octant-bench/build/reports/tests/
+            octant-bench/build/test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload gate logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-gate-logs
+          path: |
+            .runtime-test/util-check/util.log
+            .runtime-test/cache-check/data-cache.log
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,0 +1,25 @@
+schema-version: 1
+module: action
+namespace: clean
+
+trigger:
+  type: sneak
+cost:
+  cooldown: 1s
+  energy: 10
+target:
+  type: self
+pipeline:
+  - heal:
+      amount: 4
+  - title:
+      title: "护盾"
+      subtitle: "{player}"
+      fade-in: 5t
+      stay: 20t
+      fade-out: 5t
+  - particle:
+      particle: end_rod
+      count: 10
+      offset: 0.2
+      speed: 0.01

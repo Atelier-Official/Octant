@@ -1,0 +1,10 @@
+# Paper 插件描述符。version 由 Gradle processResources 把 ${version} 替换为真实版本。
+name: Octant
+version: '${version}'
+main: cc.wecraft.octant.OctantPlugin
+loader: cc.wecraft.octant.platform.v121.OctantPluginLoader
+# 1.21 构件的 API 基线；26 构件由另一个 paper-plugin.yml 声明 26.1。
+api-version: '1.21'
+description: Octant | 诸天承典 - shared framework for Paper plugins
+authors: [wecraft]
+folia-supported: false

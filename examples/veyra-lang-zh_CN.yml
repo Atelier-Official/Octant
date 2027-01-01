@@ -1,0 +1,50 @@
+# Veyra 语言文件样例（MiniMessage 兼容子集）
+# 放置位置：plugins/Veyra/lang/zh_CN.yml
+# 说明：所有值由 Octant 的 text 模块预编译；占位符统一 {key}
+
+schema-version: 1
+module: text
+namespace: veyra
+locale: zh_CN
+
+skill:
+  pyromancer:
+    ember-burst:
+      name: "<gradient:#ff8800:#ff3300>余烬喷发</gradient>"
+      description: "<gray>向前方喷出火环，灼烧并击退近身敌人</gray>"
+      cast: "<orange>你引动了余烬。</orange>"
+      hit: "<red>灼烧 {target}，造成 {damage} 点伤害</red>"
+      cooldown: "<dark_gray>余烬喷发冷却中：{seconds}s</dark_gray>"
+    pyroclasm:
+      name: "<gradient:#ff2200:#660000>焚天</gradient>"
+      cast: "<red><bold>焚天</bold></red>"
+      warning: "<yellow>火雨将至，离开中心区域！</yellow>"
+      end: "<gray>焚天结束。</gray>"
+
+class:
+  pyromancer:
+    title: "<gold>炎术士</gold>"
+    switch-success: "<green>已切换为 {class}</green>"
+    switch-blocked: "<red>冷却中，{seconds}s 后可再次切换</red>"
+
+sub:
+  alchemist:
+    title: "<gold>炼丹师</gold>"
+    level-up: "<yellow>炼丹等级提升至 {level}</yellow>"
+    recipe-unlock: "<green>解锁丹方：{recipe}</green>"
+    craft-failed: "<red>炼制失败，已返还部分材料</red>"
+  enchanter:
+    title: "<light_purple>附魔师</light_purple>"
+
+menu:
+  profession:
+    title: "<dark_purple>本源之契</dark_purple>"
+    hint: "<gray>左键查看，右键切换</gray>"
+    locked: "<dark_gray>未解锁</dark_gray>"
+    click: "<click:run_command:'/veyra class info {class}'><hover:show_text:'查看详情'><yellow>{class}</yellow></hover></click>"
+
+# 约定：
+# 1. 玩家名、称号等外部值以 {key} 插入，只作为纯文本，不会二次解析。
+# 2. 玩家可编辑内容（自定义称号、公会名）不要写进本文件，走 UNTRUSTED 上下文。
+# 3. 需要新标签时向 Octant 提 TextTagRegistry 扩展，不在业务里私造语法。
+# 4. 本文件不使用 adventure-text-minimessage 构件，服务器离线也能加载。

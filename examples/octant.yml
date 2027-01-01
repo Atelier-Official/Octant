@@ -1,0 +1,43 @@
+# Octant 内核总配置样例
+# 放置位置：plugins/Octant/octant.yml
+# 说明：本文件只控制内核与模块启停，不承载任何业务内容（职业、技能、配方属于下游插件）
+
+schema-version: 1
+module: kernel
+
+# 模块启停：关闭任一可选模块，其余模块必须仍可用（见 docs/03 启停矩阵）
+modules:
+  kernel: true          # 必装，不可关
+  config: true          # 必装，不可关
+  data: true            # 必装，不可关
+  text: true            # 文本解析：MiniMessage 兼容子集
+  action: true          # 动作管线：技能、触发器
+  ui: true              # 菜单与会话
+  item: true            # 物品源桥接
+  stat: false           # 属性体系，未接入前保持关闭
+  craft: true           # 炼制与事务
+  display: false        # 展示实体与飘字
+  script: false         # 轻量表达式，默认关闭
+  animation: false      # 关键帧动画，默认关闭
+
+# 存储：单服先用 SQLite；跨服再用 MySQL
+# data 模块连接配置在 modules/data.yml；本文件只保留模块开关。
+# 切 MySQL 请改 modules/data.yml 的 storage 与 mysql 段。
+
+# 调度：异步线程只做 IO 与计算，不碰 Bukkit 对象
+scheduler:
+  async-threads: 2
+  flush-interval: 5m           # 玩家数据落盘间隔
+  shutdown-timeout: 10s        # 关服等待 flush 的上限
+
+# 诊断：排障优先，生产环境不建议开到 debug
+diagnostics:
+  log-level: info              # error | warn | info | debug
+  dump-on-error: true          # 出错时导出上下文快照到 data/dump/
+  print-bridges: true          # 启动时打印第三方桥接探测结果
+  warn-unknown-keys: true      # 未知键告警（不阻断）
+
+# 语言：缺省回退到 zh_CN
+language:
+  default: zh_CN
+  fallback: zh_CN

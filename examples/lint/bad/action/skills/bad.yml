@@ -1,0 +1,86 @@
+schema-version: 1
+module: action
+namespace: bad
+extra-top: true
+skills:
+  badfields:
+    display-name: 123
+    unknown-skill-key: 1
+    trigger:
+      type: on-right-click
+      sneak: "yes"
+      legacy: 1
+    cost:
+      energy: -5
+      cooldown: -1s
+      unknown-cost: 1
+    target:
+      type: nearby
+      range: 0
+      max-targets: 1.5
+      allow-empty: "no"
+      center: moon
+      old-target: true
+    pipeline:
+      - damage:
+          amount: 4
+          bogus-param: 1
+  missingref:
+    trigger: fly
+    target:
+      type: ray
+      allow-empty: true
+    pipeline:
+      - particle:
+          preset: no-such-preset
+      - particle:
+          preset: frost-ring
+          count: 999
+  badexpr:
+    trigger: "on-sneak"
+    target:
+      type: self
+    pipeline:
+      - require:
+          condition: "unknown_var > 1"
+      - condition:
+          condition: "energy >>> 1"
+          then:
+            - message: { text: hi }
+      - set-var:
+          name: health
+          value: "1"
+      - set-var:
+          name: not_whitelisted
+          value: "1"
+  unknownstage:
+    trigger: sneak
+    target:
+      type: self
+    pipeline:
+      - unknown-stage:
+          foo: 1
+  expensive:
+    trigger: sneak
+    target:
+      type: nearby
+      allow-empty: true
+    pipeline:
+      - probability:
+          chance: "half"
+          pipeline:
+            - message: { text: x }
+  limitref:
+    trigger: sneak
+    target:
+      type: self
+    pipeline:
+      - particle:
+          preset: too-many
+  unrefcheck:
+    trigger: sneak
+    target:
+      type: self
+    pipeline:
+      - message:
+          text: "hi"

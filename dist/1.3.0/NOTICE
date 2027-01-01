@@ -1,0 +1,38 @@
+# Octant（诸天承典）第三方组件与许可声明（NOTICE）
+
+> 更新于 2027-01-01（开源首发）：Octant 项目代码与文档以 MIT License 发布（见根目录 `LICENSE`，Copyright (c) 2026 Atelier-Official）。第三方组件仍分别受其自身许可证约束，本文件不构成法律意见，许可证全文以组件随附文本为准。
+> 发布物指 `dist/<version>/` 根目录正式物、随包交付的 `Octant-<version>-release.zip`，以及 `dist/<version>/dev/` 验收物。
+> 机器可读清单见发行包内 `SBOM.cdx.json`（CycloneDX 1.5）；本文件与 SBOM 不一致时以实际构件内容与许可证原文为准，并应修正发布物。
+
+## 一、随发布物分发的第三方组件
+
+| 组件 | 坐标 / 版本 | 许可 | 分发方式 | 说明 |
+| --- | --- | --- | --- | --- |
+| SQLite JDBC Driver | `org.xerial:sqlite-jdbc:3.46.1.0` | Apache License 2.0 | `Octant-<ver>-libs.zip` 与联网 loader 下载 | 用于 `data` 模块 SQLite 后端；来源 https://github.com/xerial/sqlite-jdbc ；内嵌 SQLite 原生库许可见其 jar 内 `LICENSE` / `LICENSE.zentus` |
+| MySQL Connector/J | `com.mysql:mysql-connector-j:9.1.0` | GPLv2 with Universal FOSS Exception | `Octant-<ver>-libs.zip` 与联网 loader 下载 | 用于 `data` 模块 MySQL 后端；来源 https://dev.mysql.com/doc/connector-j/en/ ；作为独立第三方库随离线库包附带，Octant 自身仍以 MIT 许可发布 |
+| SnakeYAML | `org.yaml:snakeyaml:2.2` | Apache License 2.0 | 内嵌于 `octant-lint-<ver>.jar` 与 `octant-bench-<ver>.jar` fat jar | 仅用于纯 JVM 离线工具读取 YAML；不进入服务端内核 `Octant-<ver>-mc1.21.jar` / `-mc26.jar` 与 `octant-api-<ver>.jar`；来源 https://snakeyaml.org/ ；版本与许可据包内 `META-INF/maven/org.yaml/snakeyaml/pom.xml` |
+
+**关于 MySQL Connector/J**：该驱动采用 GPLv2 + Universal FOSS Exception，其许可证文本与例外条款以 Oracle 官方分发及 jar 内声明为准。Octant 在 `Octant-<ver>-libs.zip` 中以独立库形式附带该驱动，不改用其他许可；如你的部署场景不希望使用该驱动，可自行提供兼容的 MySQL JDBC 驱动，或改用 SQLite 后端。本文件不构成法律意见。
+
+## 二、仅编译期使用、不随发布物分发的依赖
+
+| 组件 | 坐标 / 版本 | 许可 | 说明 |
+| --- | --- | --- | --- |
+| Spigot API | `org.spigotmc:spigot-api:1.21.11-R0.1-20251231.154832-9`、`26.1.2-R0.1-20260616.152059-13`（上游 `-SNAPSHOT` 的时间戳构建，1.3.0 起固定） | GPL-3.0（以官方仓库声明为准） | `compileOnly`；运行期由服务端提供，不打进 Octant 构件 |
+| Paper API | `io.papermc.paper:paper-api:1.21.11-R0.1-20261212.192922-92`（时间戳构建）、`26.1.2.build.74-stable` | GPL-3.0（以官方仓库声明为准） | 仅 `paperLoader` 编译使用；运行期由服务端提供，不打进 Octant 构件 |
+| Adventure API / MiniMessage / 序列化器 | `net.kyori:adventure-*:4.26.1`（1.21 线）、`5.2.0`（26 线） | Apache License 2.0 | `compileOnly`；运行期由 Paper 或 Spigot `libraries` 提供 |
+
+## 三、仅开发与验收期使用、不随发布物分发
+
+| 组件 | 说明 |
+| --- | --- |
+| Gradle / Gradle Wrapper | Apache License 2.0；构建工具 |
+| JUnit Jupiter 5.12.2 / JUnit Platform 1.12.2（测试） | 仅测试使用（`testImplementation` / `testRuntimeOnly`；依赖校验见 `gradle/verification-metadata.xml`），不随发布物分发 |
+| `dev/probe-alpha-<ver>.jar`、`dev/probe-beta-<ver>.jar` | Octant 自带验收探针，与 Octant 同许可；只用于 `.runtime-test`，不得安装到正式服；**不进入 `Octant-<ver>-release.zip` 发行包**，仅保留在 `dist/<ver>/dev/` 供维护者验收 |
+| `.runtime-test/`、`servercore/`、`plugins/`、`datapack/` 下内容 | Paper / Spigot / Purpur 服务端、MMOItems、ItemsAdder、Nexo、Oraxen、CraftEngine、RPGItems、SX-Item、VaultUnlocked、PlayerPoints 等第三方插件与 NyaaWorks / NyaaEnchants 参照样本，仅本机验收使用，不进仓库、不随发布物分发，著作权归各自作者 |
+
+## 四、维护约定
+
+- 新增或升级第三方依赖时，必须同步更新本文件、发布包 `SBOM.cdx.json` 与发布检查表；`tools/verify-release-artifacts.py` 会核对 fat jar 内嵌组件与本文件、`tools/verify-release-bundle.py` 会逐项核对 SBOM 与实际构件字节。
+- 许可不明或与开源分发不兼容的组件不得进入 `dist/<version>/` 或发行包。
+- 根目录 `NOTICE` 与 `dist/<version>/NOTICE` 必须保持字节一致。

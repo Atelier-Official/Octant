@@ -1,0 +1,52 @@
+# 下游插件 paper-plugin.yml 样板（以 Veyra 为例）
+# 关键点：required 视业务而定；join-classpath: true 才共享 Octant 的类
+
+name: Veyra
+version: 0.1.0
+main: cc.wecraft.veyra.VeyraPlugin
+api-version: "1.21"
+authors: [Trclu]
+description: 本源之契｜职业与副职业
+folia-supported: false
+
+dependencies:
+  server:
+    # Octant 是硬前置：没有它，Veyra 的类加载会缺类
+    Octant:
+      load: BEFORE
+      required: true
+      join-classpath: true
+
+    # 以下全部软依赖：装了就用，没装降级
+    Vault:
+      load: BEFORE
+      required: false
+    PlaceholderAPI:
+      load: BEFORE
+      required: false
+    MMOItems:
+      load: BEFORE
+      required: false
+    Nexo:
+      load: BEFORE
+      required: false
+    Oraxen:
+      load: BEFORE
+      required: false
+    ItemsAdder:
+      load: BEFORE
+      required: false
+    MythicMobs:
+      load: BEFORE
+      required: false
+    WorldGuard:
+      load: BEFORE
+      required: false
+
+# 说明：
+# 1. 不要把 Octant 的实现类打进 Veyra jar，否则会出现两份静态状态。
+# 2. 不要在此声明 PacketEvents 为 required，展示后端缺失时应回退到 Bukkit。
+# 3. 若未来 Veyra 提供跨插件能力（如 VEYRA_PROFESSION），在此声明 provides 即可。
+# 4. Veyra 单 jar 可同时跑 1.21.x 与 26.x；Octant 装哪个构件由服务端决定：
+#    1.21 服 -> Octant-<ver>-mc1.21.jar；26 服 -> Octant-<ver>-mc26.jar。
+# 5. 若 Paper 26.1 拒绝 api-version "1.21"，再出一份 26 线资源构建，只改 api-version。

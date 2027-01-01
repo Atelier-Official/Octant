@@ -1,0 +1,23 @@
+schema-version: 1
+module: animation
+animations:
+  dup_anim:
+    duration-ticks: 10
+    loop: false
+    priority: 1
+    tracks:
+      scale:
+        - tick: 0
+          value: 1.0
+        - tick: 10
+          value: 2.0
+  octant:dup_anim:
+    duration-ticks: 10
+    loop: false
+    priority: 1
+    tracks:
+      scale:
+        - tick: 0
+          value: 1.0
+        - tick: 10
+          value: 2.0

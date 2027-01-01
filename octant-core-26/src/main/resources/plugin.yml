@@ -1,0 +1,16 @@
+# Bukkit/Spigot 兼容描述符；Paper 26 端仍优先读取 paper-plugin.yml。
+name: Octant
+version: '${version}'
+main: cc.wecraft.octant.OctantPlugin
+api-version: '26.1'
+description: Octant shared framework for Bukkit, Spigot and Paper
+authors: [wecraft]
+folia-supported: false
+
+libraries:
+  - net.kyori:adventure-api:5.2.0
+  - net.kyori:adventure-text-minimessage:5.2.0
+  - net.kyori:adventure-text-serializer-legacy:5.2.0
+  - net.kyori:adventure-text-serializer-plain:5.2.0
+  - org.xerial:sqlite-jdbc:3.46.1.0
+  - com.mysql:mysql-connector-j:9.1.0

@@ -1,0 +1,78 @@
+schema-version: 1
+module: action
+namespace: ranger
+
+skills:
+  # E：穿云矢 —— 远程单体射击，对生命不高于 50% 的目标追加伤害。
+  pierce:
+    display-name: 穿云矢
+    description: 射出穿透箭矢，对残血目标追加伤害
+    trigger:
+      type: right-click
+      item: minecraft:bow
+      sneak: false
+    cost:
+      cooldown: 2s
+      energy: 14
+      permission: octant.reference.ranger
+    target:
+      type: ray
+      range: 16
+      max-targets: 1
+    pipeline:
+      - sound:
+          key: entity.arrow.shoot
+          volume: 1.0
+          pitch: 1.3
+      - particle:
+          preset: ranger-arrow
+      - damage:
+          amount: 5
+      - condition:
+          condition: "target_health_percent <= 0.5"
+          then:
+            - damage:
+                amount: 3
+            - actionbar:
+                text: "穿云追加伤害"
+          else:
+            - actionbar:
+                text: "穿云命中 {target}"
+
+  # Q：荆棘箭雨 —— 区域四轮齐射，等级不低于 1 时每轮追加 1 点伤害。
+  thornvolley:
+    display-name: 荆棘箭雨
+    description: 向目标区域倾泻四轮荆棘箭雨
+    trigger:
+      type: right-click
+      item: minecraft:bow
+      sneak: true
+    cost:
+      cooldown: 20s
+      energy: 45
+      permission: octant.reference.ranger
+    target:
+      type: area
+      radius: 4
+      max-targets: 3
+    pipeline:
+      - sound:
+          key: entity.arrow.shoot
+          volume: 1.0
+          pitch: 1.0
+      - set-var:
+          name: volley_marks
+          value: "level + 1"
+      - particle:
+          preset: ranger-thorns
+      - repeat:
+          times: 4
+          interval: 5t
+          pipeline:
+            - damage:
+                amount: 3
+            - condition:
+                condition: "volley_marks >= 2 && target_health_percent >= 0.5"
+                then:
+                  - damage:
+                      amount: 1

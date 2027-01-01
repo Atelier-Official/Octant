@@ -1,0 +1,16 @@
+schema-version: 1
+module: action
+limits:
+  max-stages: 999
+  max-depth: 0
+  max-targets: 16
+  max-loops: 20
+  extra-limit: 1
+defaults:
+  particle-count: 12
+  legacy-default: 5
+triggers:
+  right-click: true
+  fly: true
+  on-attack: "yes"
+unexpected: true

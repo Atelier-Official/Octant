@@ -1,0 +1,8 @@
+# Spigot 兼容描述符：通过传统 depend 让 Octant 先加载。
+name: PersistProbe
+version: '${version}'
+main: cc.wecraft.octant.probe.persist.PersistPlugin
+api-version: '1.21'
+description: Octant persistence drill probe
+authors: [wecraft]
+depend: [Octant]

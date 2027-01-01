@@ -1,0 +1,10 @@
+# Paper 插件描述符。26 构件复用同一主类，只换 loader 与 api-version。
+name: Octant
+version: '${version}'
+main: cc.wecraft.octant.OctantPlugin
+loader: cc.wecraft.octant.platform.v26.OctantPluginLoader
+# 26.x 构件的 API 基线；不要求 1.21 服务端加载本构件。
+api-version: '26.1'
+description: Octant | 诸天承典 - shared framework for Paper plugins
+authors: [wecraft]
+folia-supported: false

@@ -1,0 +1,19 @@
+# work 模块：主线程读条。
+#
+# 只推进进度、管串行键、发终态事件；成功/失败、产出与资源结算由业务决定。
+schema-version: 1
+module: work
+
+limits:
+  # 同时活跃的读条上限；满了 begin 抛 CAPACITY_EXCEEDED。
+  max-active: 256
+  # 推进间隔（tick）；1 表示每 tick 推进一次。
+  tick-interval: 1
+
+persistence:
+  # 活跃会话写入 work/sessions.yml；关服时保存，启动时恢复。
+  # 已终结的会话不会落盘，避免重启后重复发终态事件。
+  enabled: true
+  file: work/sessions.yml
+  # 崩溃时最多丢失该间隔内的进度；20 tick 约 1 秒。
+  save-interval-ticks: 20

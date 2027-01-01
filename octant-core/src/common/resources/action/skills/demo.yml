@@ -1,0 +1,26 @@
+# action 模块的冒烟技能，仅在 action/skills 为空时释放一次。
+namespace: demo
+
+skills:
+  ember:
+    trigger:
+      type: right-click
+      item: minecraft:stick
+    cost:
+      cooldown: 2s
+      energy: 0
+    target:
+      type: ray
+      range: 8
+      max-targets: 3
+      allow-empty: true
+    pipeline:
+      - particle:
+          particle: flame
+          preset: flame-ring
+          count: 16
+          radius: 1.1
+      - damage:
+          amount: 4
+      - message:
+          text: "<gradient:#ffb347:#ff4500>余烬命中 {target}</gradient>"

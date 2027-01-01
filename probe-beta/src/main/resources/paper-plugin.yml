@@ -1,0 +1,13 @@
+# P0 探针 B：与 A 对称，验证两个下游插件是否共用同一份 Octant 类。
+name: ProbeBeta
+version: '${version}'
+main: cc.wecraft.octant.probe.beta.BetaPlugin
+api-version: '1.21'
+description: Octant P0 class-sharing probe B
+authors: [wecraft]
+dependencies:
+  server:
+    Octant:
+      load: BEFORE
+      required: true
+      join-classpath: true

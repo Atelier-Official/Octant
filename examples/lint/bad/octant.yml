@@ -1,0 +1,11 @@
+schema-version: 1
+modules:
+  kernel: true
+  action: true
+  script: true
+  animation: true
+  mystery: true
+  data: "yes"
+diagnostics:
+  command: 1
+unknown-top: true

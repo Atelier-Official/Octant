@@ -1,0 +1,9 @@
+# Spigot 兼容描述符：通过传统 depend 让 Octant 先加载。
+# Paper 端仍优先读取 paper-plugin.yml 的 join-classpath 配置。
+name: ProbeAlpha
+version: '${version}'
+main: cc.wecraft.octant.probe.alpha.AlphaPlugin
+api-version: '1.21'
+description: Octant class-sharing probe A
+authors: [wecraft]
+depend: [Octant]

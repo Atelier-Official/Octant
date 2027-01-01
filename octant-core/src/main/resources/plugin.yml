@@ -1,0 +1,22 @@
+# Bukkit/Spigot 兼容描述符。
+#
+# Paper 端仍优先读取同 jar 的 paper-plugin.yml，继续走自定义 loader 与
+# join-classpath；Spigot 只认本文件，走传统 Bukkit 插件加载。
+name: Octant
+version: '${version}'
+main: cc.wecraft.octant.OctantPlugin
+api-version: '1.21'
+description: Octant shared framework for Bukkit, Spigot and Paper
+authors: [wecraft]
+folia-supported: false
+
+# Spigot 1.16.5+ 与 Paper 的传统插件都支持 libraries。
+# Paper 构件因为存在 paper-plugin.yml，会优先走自己的 loader/libraries.yml；
+# 这里主要是给 Spigot 准备 Adventure 与 SQLite 驱动。
+libraries:
+  - net.kyori:adventure-api:4.14.0
+  - net.kyori:adventure-text-minimessage:4.14.0
+  - net.kyori:adventure-text-serializer-legacy:4.14.0
+  - net.kyori:adventure-text-serializer-plain:4.14.0
+  - org.xerial:sqlite-jdbc:3.46.1.0
+  - com.mysql:mysql-connector-j:9.1.0

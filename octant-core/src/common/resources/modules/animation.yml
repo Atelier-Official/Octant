@@ -1,0 +1,31 @@
+# animation 模块：服务端关键帧时间线与粒子预设库 v1（docs/46）。
+#
+# 首版只提供服务端时间线求值、逐 tick 播放句柄与基于原版粒子的命名预设，
+# 不承诺客户端平滑插值、镜头、着色器或骨骼动画。
+schema-version: 1
+module: animation
+
+# 硬区间见 docs/46 与 AnimationLimits；越界会导致 animation 模块启用失败。
+limits:
+  max-tracks: 8            # 单条时间线最多轨道数（1..64）
+  max-keyframes: 64        # 单条轨道最多关键帧数（1..512）
+  max-duration-ticks: 1200 # 单条时间线最长 tick（1..72000）
+  max-active: 64           # 同时活跃播放句柄上限（1..2048）
+  max-particles: 256       # 单次粒子预设解析允许的最大粒子数（1..4096）
+
+# 同作用域、同优先级播放冲突策略：replace 抢占旧播放，ignore 拒绝新播放。
+conflict-policy: replace
+
+# 自定义/覆盖粒子预设。键未带命名空间时自动补 octant:；同名覆盖内置预设。
+# shape: point | ring | helix | sphere
+# 通用参数：particle、count(1..512，受 max-particles 预算约束)、radius(0..16)、speed(0..1)
+# ring/sphere 额外支持 y-offset(-8..8)；helix 额外支持 height(0..16)、
+# turns(0.25..8) 与 y-offset。未知参数会让模块启用失败。
+presets:
+  frost-ring:
+    shape: ring
+    particle: snowflake
+    count: 20
+    radius: 1.2
+    y-offset: 0.0
+    speed: 0.0

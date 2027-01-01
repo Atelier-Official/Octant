@@ -1,0 +1,56 @@
+# Octant 库加载器配置。首次启动由 OctantPluginLoader 释放到 plugins/Octant/libraries.yml。
+# 之后升级不会覆盖本文件；修改后需重启服务端生效（loader 早于 /octant reload）。
+schema-version: 1
+mode: online-first          # online-first | offline
+
+offline:
+  bundle: offline-libs.zip
+  # 发布时写入 zip 的 64 位 SHA-256；留空则读取同目录 offline-libs.zip.sha256。
+  sha256: ""
+
+sources:
+  - id: central
+    url: https://repo1.maven.org/maven2
+    enabled: true
+  # 自建仓库示例；没有发布前保持 false，避免启动时无谓的 404。
+  - id: wecraft
+    url: https://repo.wecraft.cc/releases
+    enabled: false
+
+libraries:
+  # data 模块默认只需要 SQLite。Paper 服务端通常自带 sqlite-jdbc，
+  # provider=server-first 会先复用它；只有缺失时才下载或解压离线包。
+  - id: sqlite-driver
+    group: org.xerial
+    artifact: sqlite-jdbc
+    version: 3.46.1.0
+    sha256: 6dc7464e3803648d3ff18a7359bab6adf079fcd8495b18991f6f5edcb8ac6e3b
+    required: false
+    module: data
+    provider: server-first
+    probe-class: org.sqlite.JDBC
+    bundled: true
+
+  # 1.1.x 升到 1.2.0 时，外部 libraries.yml 不会因升级被覆盖；
+  # loader 会把 jar 内新增的内置条目补进内存，并在日志提示更新本文件。
+  # 只有 modules/data.yml 的 storage=mysql 才会真正用到该驱动；loader-only
+  # 表示不依赖服务端预装，驱动会进入离线库包，断网服也能启动 MySQL 后端。
+  - id: mysql-driver
+    group: com.mysql
+    artifact: mysql-connector-j
+    version: 9.1.0
+    sha256: 8776e2ebc46072c9a47ea59d98298c4273bd9f16a7b26b5dfa4744535aa26c62
+    required: false
+    module: data
+    provider: loader-only
+    probe-class: com.mysql.cj.jdbc.Driver
+    bundled: true
+
+limits:
+  connect-timeout-ms: 10000
+  read-timeout-ms: 30000
+  total-timeout-ms: 60000
+  retries: 2
+  max-single-bytes: 20971520
+  max-total-bytes: 104857600
+  max-class-major: auto      # auto 按线取 65（1.21）/ 69（26）；也可写死更低值

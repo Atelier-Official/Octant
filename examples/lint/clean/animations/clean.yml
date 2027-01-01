@@ -1,0 +1,35 @@
+schema-version: 1
+module: animation
+
+animations:
+  ember_cast:
+    duration-ticks: 24
+    loop: false
+    priority: 10
+    tracks:
+      radius:
+        - tick: 0
+          value: 0.5
+          easing: linear
+        - tick: 12
+          value: 1.8
+          easing: ease-out
+        - tick: 24
+          value: 2.4
+          easing: ease-in-out
+      glow:
+        - tick: 0
+          value: 0.0
+        - tick: 24
+          value: 1.0
+          easing: ease-in
+  ember_loop:
+    duration-ticks: 10
+    loop: true
+    priority: 0
+    tracks:
+      scale:
+        - tick: 0
+          value: 1.0
+        - tick: 10
+          value: 2.0

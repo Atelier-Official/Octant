@@ -1,0 +1,8 @@
+# Spigot/Bukkit 兼容描述符：下游必须 depend Octant，不 shade 框架与 API。
+name: OctantDownstreamSample
+version: '${version}'
+main: cc.wecraft.sample.DownstreamSamplePlugin
+api-version: '1.21'
+description: Octant downstream starter sample (Spigot descriptor)
+authors: [wecraft]
+depend: [Octant]

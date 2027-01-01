@@ -1,0 +1,35 @@
+# Octant 内核总配置。只在首次启动时释放，升级不会覆盖。
+schema-version: 1
+
+# 模块开关。已实现 kernel/config/data/text/action/ui/item/datapack/resourcepack/stat/craft/economy/tx/work/display/script/animation。
+modules:
+  kernel: true
+  config: true
+  data: true
+  text: true
+  action: true
+  ui: true
+  item: true
+  datapack: false
+  resourcepack: false
+  stat: false
+  craft: false
+  # 通用资源事务：账本与一次性票据；item 关闭时只启用票据。
+  tx: false
+  # 主线程读条：进度、串行键、取消与终态事件；不决定成功/失败。
+  work: false
+  # 经济门面：Vault / PlayerPoints 适配；没有经济插件时只降级，不影响启动。
+  economy: false
+  display: false
+  # 条件表达式引擎（docs/44）：action 的 require 阶段依赖本模块；纯计算，关闭时其余模块不受影响。
+  script: false
+  # 服务端时间线 + 粒子预设库（docs/46）：action 的 particle 阶段按服务注册表按需取用；关闭时其余模块不受影响。
+  animation: false
+
+# data 模块连接配置在 modules/data.yml；octant.yml 不保存 storage，
+# 避免出现“两份配置只有一份生效”的误解。
+
+# 诊断与命令。
+diagnostics:
+  command: true
+  log-module-states: true

@@ -1,0 +1,55 @@
+schema-version: 1
+module: animation
+
+limits:
+  max-tracks: 8
+  max-keyframes: 64
+  max-duration-ticks: 1200
+  max-active: 64
+  max-particles: 256
+
+conflict-policy: replace
+
+presets:
+  warden-slash:
+    shape: ring
+    particle: sweep_attack
+    count: 18
+    radius: 1.6
+    y-offset: 0.4
+    speed: 0.02
+  warden-bulwark:
+    shape: sphere
+    particle: end_rod
+    count: 40
+    radius: 2.2
+    y-offset: 0.2
+    speed: 0.0
+  astral-star:
+    shape: point
+    particle: end_rod
+    count: 24
+    radius: 0.4
+    speed: 0.03
+  astral-meteor:
+    shape: helix
+    particle: flame
+    count: 64
+    radius: 2.0
+    height: 5.0
+    turns: 2.0
+    y-offset: 0.5
+    speed: 0.05
+  ranger-arrow:
+    shape: point
+    particle: crit
+    count: 12
+    radius: 0.2
+    speed: 0.04
+  ranger-thorns:
+    shape: ring
+    particle: witch
+    count: 36
+    radius: 2.4
+    y-offset: 0.1
+    speed: 0.01

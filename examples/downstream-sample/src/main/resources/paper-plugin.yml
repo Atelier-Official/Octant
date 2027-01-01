@@ -1,0 +1,13 @@
+# Paper 描述符：先加载 Octant，并通过 join-classpath 共享同一份 API/实现类。
+name: OctantDownstreamSample
+version: '${version}'
+main: cc.wecraft.sample.DownstreamSamplePlugin
+api-version: '1.21'
+description: Octant downstream starter sample (Paper descriptor)
+authors: [wecraft]
+dependencies:
+  server:
+    Octant:
+      load: BEFORE
+      required: true
+      join-classpath: true

@@ -1,0 +1,42 @@
+schema-version: 1
+module: animation
+limits:
+  max-tracks: 100
+  max-keyframes: 64
+  max-duration-ticks: 1200
+  max-active: 64
+  max-particles: 16
+conflict-policy: shuffle
+presets:
+  frost-ring:
+    shape: ring
+    particle: snowflake
+    count: 20
+    radius: 1.2
+  octant:frost-ring:
+    shape: ring
+    particle: snowflake
+    count: 4
+    radius: 1.0
+  bad-shape:
+    shape: triangle
+    particle: flame
+  bad-param:
+    shape: point
+    particle: flame
+    count: 4
+    turns: 2.0
+  too-many:
+    shape: sphere
+    particle: flame
+    count: 20
+  orphan:
+    shape: point
+    particle: flame
+    count: 4
+  missing-param:
+    shape: ring
+  bad-count:
+    shape: ring
+    particle: snowflake
+    count: 0

@@ -1,0 +1,36 @@
+schema-version: 1
+module: animation
+
+# 随包示例时间线；真实项目可在 plugins/Octant/animations/*.yml 中增删改。
+# 键未带命名空间时自动补 octant:。tracks 下每条轨道是严格递增 tick 的关键帧列表，
+# easing 可取 linear/step/ease-in/ease-out/ease-in-out，缺省 linear。
+animations:
+  demo_cast:
+    duration-ticks: 20
+    loop: false
+    priority: 10
+    tracks:
+      radius:
+        - tick: 0
+          value: 0.5
+          easing: linear
+        - tick: 20
+          value: 2.5
+          easing: ease-out
+      glow:
+        - tick: 0
+          value: 0.0
+        - tick: 20
+          value: 1.0
+          easing: ease-in-out
+  demo_pulse:
+    duration-ticks: 10
+    loop: true
+    priority: 0
+    tracks:
+      scale:
+        - tick: 0
+          value: 1.0
+        - tick: 10
+          value: 2.0
+          easing: linear

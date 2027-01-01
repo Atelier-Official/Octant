@@ -1,0 +1,28 @@
+schema-version: 1
+module: animation
+
+limits:
+  max-tracks: 8
+  max-keyframes: 64
+  max-duration-ticks: 1200
+  max-active: 64
+  max-particles: 256
+
+conflict-policy: replace
+
+presets:
+  frost-ring:
+    shape: ring
+    particle: snowflake
+    count: 20
+    radius: 1.2
+    y-offset: 0.0
+    speed: 0.0
+  ember-helix:
+    shape: helix
+    particle: flame
+    count: 28
+    radius: 1.0
+    height: 3.0
+    turns: 2.5
+    speed: 0.02

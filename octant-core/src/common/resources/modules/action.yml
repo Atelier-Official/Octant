@@ -1,0 +1,36 @@
+# action 模块配置。P2 基础版 + P4 物品事件触发器开关。
+schema-version: 1
+module: action
+
+limits:
+  # 单技能含嵌套阶段的总数；超过在编译期拒绝。
+  max-stages: 64
+  # repeat / probability 的最大嵌套深度。
+  max-depth: 8
+  # 单次释放最多命中多少个实体。
+  max-targets: 16
+  # repeat.times 的上限，防止一个技能把主线程拖死。
+  max-loops: 20
+
+defaults:
+  particle-count: 12
+  sound-volume: 1.0
+
+# 短名与 MMOItems 风格 on-* 别名等价；两种写法任选其一。
+triggers:
+  left-click: true
+  right-click: true
+  right-click-entity: true
+  attack: true
+  block-break: true
+  block-place: true
+  item-break: true
+  consume: true
+  drop: true
+  pickup: true
+  swap-to-mainhand: true
+  swap-to-offhand: true
+  sneak: true
+  timer: true
+  damage: true
+  interact-block: true

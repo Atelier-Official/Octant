@@ -1,0 +1,115 @@
+schema-version: 1
+module: craft
+namespace: reference
+
+recipes:
+  # 通用素材：星尘结晶（其余配方的基础材料）
+  star_essence:
+    station: reference:altar
+    duration: 12s
+    ingredients:
+      - item: minecraft:amethyst_shard
+        amount: 1
+      - item: minecraft:glowstone_dust
+        amount: 2
+    results:
+      - item: reference:star_essence
+        amount: 2
+    required-level: 1
+    fee: 0
+    success-chance: 1.0
+    experience: 10
+    quality:
+      normal: 0.85
+      refined: 0.15
+
+  # 先锋：裂盾长刃
+  warden_blade:
+    station: reference:forge
+    duration: 6s
+    ingredients:
+      - item: minecraft:iron_ingot
+        amount: 4
+      - item: minecraft:shield
+        amount: 1
+      - item: reference:star_essence
+        amount: 1
+    results:
+      - item: reference:warden_blade
+        amount: 1
+    required-level: 5
+    permission: octant.reference.craft
+    fee: 0
+    success-chance: 1.0
+    experience: 30
+    quality:
+      normal: 0.7
+      refined: 0.3
+
+  # 星术士：星辉法器
+  astral_focus:
+    station: reference:altar
+    duration: 8s
+    ingredients:
+      - item: minecraft:amethyst_shard
+        amount: 3
+      - item: minecraft:blaze_powder
+        amount: 2
+      - item: reference:star_essence
+        amount: 1
+    results:
+      - item: reference:astral_focus
+        amount: 1
+    required-level: 5
+    permission: octant.reference.craft
+    fee: 0
+    success-chance: 1.0
+    experience: 40
+    quality:
+      normal: 0.7
+      refined: 0.3
+
+  # 游侠：穿云长弓
+  ranger_bow:
+    station: reference:workshop
+    duration: 7s
+    ingredients:
+      - item: minecraft:stick
+        amount: 4
+      - item: minecraft:string
+        amount: 3
+      - item: reference:star_essence
+        amount: 1
+    results:
+      - item: reference:ranger_bow
+        amount: 1
+    required-level: 5
+    permission: octant.reference.craft
+    fee: 0
+    success-chance: 1.0
+    experience: 35
+    quality:
+      normal: 0.7
+      refined: 0.3
+
+  # 消耗品：野战药膏（三职业通用，带成功率）
+  field_salve:
+    station: reference:kitchen
+    duration: 3s
+    ingredients:
+      - item: minecraft:glowstone_dust
+        amount: 1
+      - item: minecraft:wheat
+        amount: 2
+      - item: minecraft:glass_bottle
+        amount: 1
+    results:
+      - item: reference:field_salve
+        amount: 2
+    required-level: 1
+    fee: 0
+    success-chance: 0.95
+    experience: 12
+    quality:
+      normal: 0.9
+      refined: 0.1

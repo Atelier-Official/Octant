@@ -1,0 +1,45 @@
+# data 模块配置。默认 SQLite；跨服或多实例部署可切到 MySQL。
+schema-version: 1
+module: data
+
+# storage: sqlite | mysql
+storage: sqlite
+
+# 数据仓储线程断言：off | warn | strict（默认 warn）。
+# Repository / PlayerDataStore / DataStore 非线程安全，只允许主服务器线程调用；
+# DataService.flush() / DataStore.flush() 可在任意线程调用。
+# warn：越界调用记录一次 warning 后继续；strict：直接抛 IllegalStateException；off：关闭断言。
+thread-check: warn
+
+cache:
+  # 每个仓储的内存缓存条目上限；0 表示不限制，负数直接报错。
+  # 超出后按 LRU 淘汰已经落盘的条目；仍有写任务在队列里的条目会暂时保留，
+  # 避免“save 后立刻 find”读到数据库旧值。淘汰后再次读取会回源数据库。
+  max-entries: 1024
+
+sqlite:
+  # 相对 plugins/Octant 的路径；不允许跳出数据目录。
+  file: data/octant.db
+  # 写锁等待上限；带单位，避免不同平台毫秒/秒解释不一致。
+  busy-timeout: 5s
+  # WAL 适合读多写少；若宿主的文件系统不支持，可改为 DELETE。
+  journal-mode: WAL
+  # NORMAL 在 WAL 下兼顾耐久与吞吐；FULL 更慢但每次提交更稳。
+  synchronous: NORMAL
+
+mysql:
+  host: 127.0.0.1
+  port: 3306
+  database: octant
+  username: root
+  password: ""
+  # 固定连接池上限；1..32，默认 4。
+  pool-size: 4
+  # 表名前缀；最终表名为 <prefix>schema / <prefix>entries，总长不超过 64。
+  table-prefix: octant_
+  # 建库开关：true 时仅在库不存在时尝试 CREATE DATABASE，已有库不要求该权限；false 时要求库已存在。
+  create-database: true
+  # 本地/内网默认为 false；公网或云数据库建议改为 true。
+  use-ssl: false
+  connect-timeout: 5s
+  socket-timeout: 30s

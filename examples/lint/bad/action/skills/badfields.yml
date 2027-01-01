@@ -1,0 +1,9 @@
+schema-version: 1
+module: action
+namespace: bad
+trigger: sneak
+target:
+  type: self
+pipeline:
+  - message:
+      text: "duplicate id"

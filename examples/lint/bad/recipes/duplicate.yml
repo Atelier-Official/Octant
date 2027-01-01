@@ -1,0 +1,18 @@
+schema-version: 1
+module: craft
+namespace: badns
+
+recipes:
+  valid:
+    station: badns:forge
+    ingredients:
+      - minecraft:iron_ingot
+    results:
+      - minecraft:stone
+  duplicate_extra:
+    station: badns:forge
+    duration-ticks: 20
+    ingredients:
+      - minecraft:iron_ingot
+    results:
+      - minecraft:stone

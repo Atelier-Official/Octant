@@ -1,0 +1,65 @@
+# Veyra 副职业配方样例：炼丹（alchemist）
+# 放置位置：plugins/Octant/recipes/veyra-danlian.yml
+# 说明：这是 Octant craft 模块可直接加载的格式；扣料、读条与回滚由 craft 执行。
+# 业务专属字段（display-name、profession、cost、failure.refund）不写进本文件，
+# 由 Veyra 自己的展示/经济层维护；fee 非零时必须改用自定义 CraftJournal。
+
+schema-version: 1
+module: craft
+namespace: veyra
+
+recipes:
+
+  # ---------- 回血丹：低阶、稳定产出 ----------
+  danlian_hui_xue_dan:
+    station: veyra:alchemy_cauldron
+    duration: 12s
+    ingredients:
+      - item: minecraft:glowstone_dust
+        amount: 2
+      - item: veyra:herb-lingzhi
+        amount: 1
+      - item: minecraft:glass_bottle
+        amount: 1
+    results:
+      - item: veyra:pill-hui-xue
+        amount: 1
+    required-level: 3
+    permission: veyra.sub.alchemist
+    fee: 0
+    success-chance: 1.0
+    experience: 25
+    quality:
+      common: 0.60
+      refined: 0.30
+      perfect: 0.10
+
+  # ---------- 凝神丹：高阶、需要前置材料 ----------
+  danlian_ning_shen_dan:
+    station: veyra:alchemy_cauldron
+    duration: 45s
+    ingredients:
+      - item: veyra:herb-lingzhi
+        amount: 3
+      - item: veyra:herb-yun-wu
+        amount: 2
+      - item: veyra:pill-hui-xue
+        amount: 1
+    results:
+      - item: veyra:pill-ning-shen
+        amount: 1
+    required-level: 8
+    permission: veyra.sub.alchemist
+    fee: 0
+    success-chance: 1.0
+    experience: 120
+    quality:
+      refined: 0.45
+      perfect: 0.55
+
+# 事务语义（由 Octant 保证，不写进配置）：
+# 报价 → 预检解锁 → begin 扣料 → 读条 → 掷品质
+# → commit 发放产物 → 任一步失败或中断 → rollback/compensate
+#
+# 并发规则：同一玩家、同一工位串行；跨工位不限制；退出游戏立即中断并回滚。
+# 重载规则：/octant reload craft 只替换本目录来源的配方，API 注册的配方保留。

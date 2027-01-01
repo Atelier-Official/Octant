@@ -1,0 +1,19 @@
+schema-version: 1
+manifest: reference_pack
+title: "Octant 三职业参考内容包"
+items:
+  - id: reference:warden_blade
+    display-name: "裂盾长刃"
+    rarity: rare
+  - id: reference:astral_focus
+    display-name: "星辉法器"
+    rarity: epic
+  - id: reference:ranger_bow
+    display-name: "穿云长弓"
+    rarity: rare
+  - id: reference:field_salve
+    display-name: "野战药膏"
+    rarity: uncommon
+  - id: reference:star_essence
+    display-name: "星尘结晶"
+    rarity: common

@@ -1,0 +1,96 @@
+schema-version: 2
+module: craft
+namespace: badns
+extra-top: true
+
+recipes:
+  valid:
+    station: badns:forge
+    duration: 5s
+    ingredients:
+      - minecraft:iron_ingot
+      - item: badns:star
+        amount: 2
+      - item: badns:star
+        amount: 0
+      - item: badns:star
+        amount: 1
+        extra: x
+    results:
+      - item: badns:blade
+        amount: 1
+    required-level: 1
+    fee: 1.5
+    success-chance: 0.5
+    experience: 5
+    permission: octant.bad
+    quality:
+      normal: 0.5
+      refined: 0.5
+    quality-results:
+      normal:
+        - badns:blade
+      refined:
+        - item: badns:blade
+          amount: 2
+    bogus: 1
+  bad_fields:
+    station: ""
+    ingredients: []
+    results:
+      - "badns:"
+    duration-ticks: -1
+    required-level: -2
+    fee: -1
+    success-chance: 1.5
+    experience: -3
+    quality:
+      normal: 0
+    quality-results:
+      rare:
+        - minecraft:stone
+  bad_types:
+    station: 123
+    ingredients:
+      - 42
+      - item: 5
+      - item: ""
+      - amount: 2
+    results:
+      - item: minecraft:stone
+        amount: 1.5
+    duration: "5"
+    required-level: "abc"
+    fee: "cheap"
+    success-chance: "high"
+    experience: "many"
+    permission: 5
+    quality:
+      normal: "heavy"
+    quality-results: []
+  bad_quality:
+    station: badns:forge
+    ingredients:
+      - minecraft:iron_ingot
+    results:
+      - minecraft:stone
+    duration: 1.5
+    quality:
+      normal: -1
+    quality-results:
+      normal:
+        - minecraft:stone
+    bogus-field: true
+  bad_quality_results:
+    station: badns:forge
+    ingredients:
+      - minecraft:iron_ingot
+    results:
+      - minecraft:stone
+    quality:
+      normal: 1
+    quality-results:
+      normal:
+        - item: minecraft:stone
+          amount: 0
+      refined: []

@@ -1,0 +1,41 @@
+# craft 模块：一次性报价、主线程读条、会话与事务回滚。
+#
+# 默认 journal 只支持在线玩家背包与 fee=0；仓库/经济通过 CraftJournal 注入。
+# 事务开始后写一份背包/经验快照，服务重启时在线玩家自动回滚，离线快照改名保留。
+schema-version: 1
+module: craft
+
+session:
+  # 单配方允许的最大读条，防止错误配置产生永不结束的会话。
+  max-duration-ticks: 72000
+  # 已结束会话的保留上限；RUNNING 会话不会因历史清理被删除。
+  history-maximum: 256
+  # 未消费报价的有效期；start 无论成功失败都会消费报价。
+  quote-ttl-ticks: 6000
+
+recipes:
+  # 关闭后不读取目录，已有配置配方在下次重载时清理；API 注册的配方不受影响。
+  enabled: true
+  # 相对路径落在 plugins/Octant 下，也可以填绝对路径。
+  # 支持 .yml / .yaml，每个文件结构见 docs/29-炼制模块.md。
+  directory: recipes
+
+stations:
+  # 关闭后不读取 bindings；运行期仍可通过 CraftStationService 注册。
+  enabled: true
+  # 潜行右键默认不触发，避免与放置/方块交互冲突。
+  allow-sneak: false
+  # 工位 ID -> 方块；同一方块只保留一个工位，后注册者覆盖。
+  bindings: {}
+  # 示例：
+  # bindings:
+  #   veyra:alchemy_furnace:
+  #     - minecraft:brewing_stand
+  #     - minecraft:campfire
+
+journal:
+  # 默认背包 journal 是否写持久化快照；关闭后只剩内存回滚。
+  enabled: true
+  # 相对路径落在 plugins/Octant 下，也可以填绝对路径。
+  # 恢复成功的快照删除；无法自动恢复的改名为 .orphan 保留排查。
+  directory: craft/journal

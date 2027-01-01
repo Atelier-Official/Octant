@@ -1,0 +1,47 @@
+schema-version: 1
+mode: online-first
+
+offline:
+  bundle: offline-libs.zip
+  # 发布包可用 offline-libs.zip.sha256 边车；也可以在这里写死 64 位 SHA-256。
+  sha256: ""
+
+sources:
+  - id: central
+    url: https://repo1.maven.org/maven2
+    enabled: true
+  - id: wecraft
+    url: https://repo.wecraft.cc/releases
+    enabled: false
+
+libraries:
+  - id: sqlite-driver
+    group: org.xerial
+    artifact: sqlite-jdbc
+    version: 3.46.1.0
+    sha256: 6dc7464e3803648d3ff18a7359bab6adf079fcd8495b18991f6f5edcb8ac6e3b
+    required: false
+    module: data
+    provider: server-first
+    probe-class: org.sqlite.JDBC
+    bundled: true
+
+  - id: mysql-driver
+    group: com.mysql
+    artifact: mysql-connector-j
+    version: 9.1.0
+    sha256: 8776e2ebc46072c9a47ea59d98298c4273bd9f16a7b26b5dfa4744535aa26c62
+    required: false
+    module: data
+    provider: loader-only
+    probe-class: com.mysql.cj.jdbc.Driver
+    bundled: true
+
+limits:
+  connect-timeout-ms: 10000
+  read-timeout-ms: 30000
+  total-timeout-ms: 60000
+  retries: 2
+  max-single-bytes: 20971520
+  max-total-bytes: 104857600
+  max-class-major: auto

@@ -1,0 +1,31 @@
+schema-version: 1
+module: script
+
+limits:
+  max-length: 512
+  max-steps: 128
+  max-depth: 16
+  timeout-ms: 5
+  cache-size: 256
+
+variables:
+  whitelist:
+    - health
+    - max_health
+    - health_percent
+    - food
+    - level
+    - sneaking
+    - on_ground
+    - world
+    - trigger
+    - energy
+    - combo
+    - oath_rank
+    - volley_marks
+    - target_exists
+    - target_health
+    - target_max_health
+    - target_health_percent
+    - target_type
+    - target_tags

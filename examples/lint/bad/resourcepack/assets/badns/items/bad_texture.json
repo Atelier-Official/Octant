@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "model": "badns:item/wrong"
+  }
+}

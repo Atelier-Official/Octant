@@ -1,0 +1,26 @@
+# Octant 参考内容包：17 模块全开，用于离线校验与真实四端加载演示。
+# 放置位置：plugins/Octant/octant.yml（独立演练目录）
+schema-version: 1
+
+modules:
+  kernel: true
+  config: true
+  data: true
+  text: true
+  action: true
+  ui: true
+  item: true
+  datapack: true
+  resourcepack: true
+  stat: true
+  craft: true
+  tx: true
+  work: true
+  economy: true
+  display: true
+  script: true
+  animation: true
+
+diagnostics:
+  command: true
+  log-module-states: true

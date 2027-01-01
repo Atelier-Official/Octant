@@ -1,0 +1,80 @@
+schema-version: 1
+module: action
+namespace: clean
+
+skills:
+  ember:
+    display-name: 余烬射线
+    description: 向射线方向释放余烬冲击
+    trigger:
+      type: right-click
+      item: minecraft:stick
+    cost:
+      cooldown: 2s
+      energy: 15
+      permission: octant.skill.ember
+    target:
+      type: ray
+      range: 8
+      max-targets: 3
+      allow-empty: true
+    pipeline:
+      - particle:
+          preset: frost-ring
+          count: 24
+          radius: 1.4
+      - damage:
+          amount: 4
+      - message:
+          text: "余烬命中 {target}"
+  storm:
+    display-name: 余烬风暴
+    trigger:
+      type: right-click
+      item: minecraft:blaze_rod
+    cost:
+      cooldown: 3s
+      energy: 30
+      permission: octant.skill.storm
+    target:
+      type: nearby
+      range: 6
+      radius: 4
+      max-targets: 4
+      allow-empty: false
+    pipeline:
+      - require:
+          condition: "energy >= 20 && target_exists"
+          message: "能量或目标不足"
+      - set-var:
+          name: combo
+          value: "level + 1"
+      - condition:
+          condition: "combo >= 2"
+          then:
+            - particle:
+                preset: ember-helix
+                radius: 1.1
+            - damage:
+                amount: 6
+          else:
+            - message:
+                text: "未触发连击"
+      - delay:
+          duration: 10t
+      - repeat:
+          times: 2
+          interval: 5t
+          pipeline:
+            - give-item:
+                material: emerald
+                amount: 1
+            - sound:
+                key: entity.blaze.shoot
+                volume: 1.0
+                pitch: 1.0
+      - probability:
+          chance: 0.5
+          pipeline:
+            - actionbar:
+                text: "连击 {combo}"

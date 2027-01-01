@@ -1,0 +1,61 @@
+# Veyra 副职业配方样例：强化（enhancer）
+# 放置位置：plugins/Octant/recipes/veyra-enhance.yml
+# 说明：强化线只产出可堆叠材料/道具；装备本体与 NBT 由 Veyra 自己的强化逻辑处理，
+# 不进入 craft 事务，避免产物 ItemRef 无法保留装备数据。
+# fee 非零时必须改用自定义 CraftJournal。
+
+schema-version: 1
+module: craft
+namespace: veyra
+
+recipes:
+
+  # ---------- 强化石：稳定合成，供强化台消耗 ----------
+  enhance_stone:
+    station: veyra:enhance_altar
+    duration: 8s
+    ingredients:
+      - item: minecraft:obsidian
+        amount: 2
+      - item: minecraft:diamond
+        amount: 1
+      - item: minecraft:experience_bottle
+        amount: 2
+    results:
+      - item: veyra:enhance-stone
+        amount: 2
+    required-level: 5
+    permission: veyra.sub.enhancer
+    fee: 0
+    success-chance: 1.0
+    experience: 40
+    quality:
+      common: 0.70
+      refined: 0.30
+
+  # ---------- 幸运护符：有失败率，失败回滚全部材料 ----------
+  enhance_charm:
+    station: veyra:enhance_altar
+    duration: 30s
+    ingredients:
+      - item: minecraft:gold_ingot
+        amount: 3
+      - item: minecraft:lapis_lazuli
+        amount: 4
+      - item: veyra:enhance-stone
+        amount: 1
+    results:
+      - item: veyra:enhance-charm
+        amount: 1
+    required-level: 10
+    permission: veyra.sub.enhancer
+    fee: 0
+    success-chance: 0.85
+    experience: 90
+    quality:
+      refined: 0.50
+      perfect: 0.50
+
+# 与炼丹线共用同一套事务语义：报价 → 预检 → begin 扣料 → 读条 → 掷品质
+# → commit 或 rollback/compensate；同一玩家、同一工位串行。
+# 装备强化本身（等级、失败降级、保护券）由 Veyra 在 craft 完成后另行结算。

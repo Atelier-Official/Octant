@@ -1,0 +1,24 @@
+# datapack 模块：数据包生成、暂存、安装与状态查询。
+#
+# 默认“暂存 -> 世界 datapacks -> 重启生效”，失败面最小。
+# apply-mode: restart|reload；reload 是 opt-in 的全局刷新：Paper 执行
+# refreshPacks + setEnabled + reloadData，Spigot 走 Server#reloadData 兜底，
+# 都可能影响其他数据包/在线状态。
+schema-version: 1
+module: datapack
+
+# 下游生成的数据包先写入 Octant 数据目录下的这个子目录，再按需复制到世界 datapacks。
+staging-directory: datapacks
+
+# 目标世界名。数据包是按世界存放的：世界目录/datapacks；找不到时回退到第一个已加载世界。
+world: world
+
+# 是否允许 apply() 复制到世界 datapacks。关闭时只在 Octant 暂存目录保留文件。
+install-to-world: true
+
+# restart：复制后要求重启；reload：运行期刷新（Paper 完整 API，Spigot reloadData 兜底，opt-in，全局）。
+apply-mode: restart
+
+limits:
+  max-files: 8192
+  max-bytes: 16777216

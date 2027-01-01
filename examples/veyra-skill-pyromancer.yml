@@ -1,0 +1,105 @@
+# Veyra 技能配置样例：炎术士（pyromancer）
+# 放置位置：plugins/Veyra/skills/pyromancer.yml
+# 说明：一个文件可放多个技能；技能 id 全局唯一，格式 <职业>/<技能>
+
+schema-version: 1
+module: action
+namespace: veyra
+
+skills:
+
+  # ---------- E：余烬喷发（近身范围，短冷却） ----------
+  pyromancer/ember-burst:
+    display-name: "余烬喷发"
+    description: "向前方喷出火环，灼烧并击退近身敌人"
+    trigger:
+      type: right-click
+      item: veyra:wand_pyromancer     # 手持该物品右键触发
+      sneak: false
+    cost:
+      cooldown: 6s
+      energy: 25
+      permission: veyra.class.pyromancer
+    target:
+      type: ray                        # 自身 | 附近 | 射线 | 区域 | 队伍
+      range: 6
+      max-targets: 4
+      through-wall: false
+    pipeline:
+      - sound:
+          key: entity.blaze.shoot
+          volume: 1.0
+          pitch: 1.1
+      - particle:
+          preset: flame-ring           # 预设：flame-ring | ember-spiral | ...
+          at: caster
+          count: 48
+          radius: 1.2
+      - damage:
+          amount: 5
+          type: magic
+          scale-with: attack-power     # 读取 stat 模块的攻击力
+          falloff: 0.15                # 距离衰减系数
+      - knockback:
+          strength: 0.6
+          upward: 0.25
+      - actionbar:
+          key: veyra.skill.ember-burst.hit
+
+  # ---------- Q：焚天（大范围，长冷却，分段落点） ----------
+  pyromancer/pyroclasm:
+    display-name: "焚天"
+    description: "在目标区域连续落下三轮火雨"
+    trigger:
+      type: right-click
+      item: veyra:wand_pyromancer
+      sneak: true                      # 潜行右键触发
+    cost:
+      cooldown: 45s
+      energy: 80
+      permission: veyra.class.pyromancer
+    target:
+      type: area
+      center: ray-hit                  # 射线落点为中心
+      radius: 5
+      max-targets: 12
+    pipeline:
+      - title:
+          key: veyra.skill.pyroclasm.cast
+          fade-in: 200ms
+          stay: 1s
+          fade-out: 300ms
+      - particle:
+          preset: ember-spiral
+          at: target-area
+          count: 120
+          radius: 5
+          interval: 2t                 # 每 2 tick 补一次粒子
+      - repeat:
+          times: 3
+          interval: 1s                 # 三轮火雨
+          pipeline:
+            - particle:
+                preset: flame-burst
+                at: target-area
+                count: 60
+                radius: 5
+            - damage:
+                amount: 4
+                type: magic
+                scale-with: attack-power
+            - probability:
+                chance: 0.35           # 35% 概率点燃
+                pipeline:
+                  - potion:
+                      effect: fire
+                      duration: 4s
+                      amplifier: 0
+      - actionbar:
+          key: veyra.skill.pyroclasm.end
+
+# 语义备注：
+# 1. 冷却与能量在“开始执行”时结算，执行失败按 FailureKind 回补（见 docs/04）。
+# 2. 阶段失败默认短路，剩余阶段不执行；需要容错的阶段用 continue-on-error: true。
+# 3. 所有时长必须带单位（s/ms/t），纯数值只用于数量、倍率、概率。
+# 4. 纹理、音效键沿用原版资源路径，缺失只告警不阻断。

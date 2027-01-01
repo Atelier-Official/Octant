@@ -1,0 +1,79 @@
+schema-version: 1
+module: action
+namespace: warden
+
+skills:
+  # E：裂盾斩 —— 近身范围物理伤害 + 击退，短冷却。
+  cleave:
+    display-name: 裂盾斩
+    description: 挥动长刃横扫近身敌人并击退
+    trigger:
+      type: right-click
+      item: minecraft:iron_sword
+      sneak: false
+    cost:
+      cooldown: 4s
+      energy: 20
+      permission: octant.reference.warden
+    target:
+      type: nearby
+      range: 5
+      radius: 3
+      max-targets: 3
+    pipeline:
+      - sound:
+          key: entity.player.attack.sweep
+          volume: 1.0
+          pitch: 1.0
+      - particle:
+          preset: warden-slash
+      - damage:
+          amount: 6
+      - knockback:
+          strength: 0.4
+          up: 0.15
+      - actionbar:
+          text: "裂盾斩命中 {target}"
+
+  # Q：铁壁誓约 —— 低血量时的自愈与防御姿态，生命高于 75% 时拒绝施放。
+  oathwall:
+    display-name: 铁壁誓约
+    description: 生命低于 75% 时立下誓约，恢复生命并获得护盾粒子
+    trigger:
+      type: right-click
+      item: minecraft:iron_sword
+      sneak: true
+    cost:
+      cooldown: 30s
+      energy: 55
+      permission: octant.reference.warden
+    target:
+      type: self
+    pipeline:
+      - require:
+          condition: "health_percent <= 0.75"
+          message: "生命高于 75% 时无法立下誓约"
+      - set-var:
+          name: oath_rank
+          value: "level + 2"
+      - condition:
+          condition: "health_percent <= 0.5 && oath_rank >= 2"
+          then:
+            - heal:
+                amount: 8
+            - particle:
+                preset: warden-bulwark
+            - title:
+                title: "铁壁誓约"
+                subtitle: "恢复 8 点生命"
+                fade-in: 5t
+                stay: 25t
+                fade-out: 5t
+          else:
+            - heal:
+                amount: 4
+            - particle:
+                preset: warden-bulwark
+                count: 24
+            - actionbar:
+                text: "誓约护体 +4"

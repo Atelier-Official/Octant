@@ -1,0 +1,21 @@
+schema-version: 1
+module: wrongmodule
+animations:
+  dup_anim:
+    duration-ticks: 0
+    loop: "no"
+    priority: 1.5
+    bogus: 1
+    tracks:
+      radius:
+        - tick: 5
+          value: 1.0
+          easing: linear
+        - tick: 5
+          value: 2.0
+          easing: bounce
+        - tick: -1
+          value: 1.0
+          wat: true
+        - tick: 20
+          value: 3.0

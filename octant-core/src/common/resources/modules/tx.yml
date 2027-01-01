@@ -1,0 +1,35 @@
+# tx 模块：通用资源事务。
+#
+# 只做三件事：冻结资源（物品/金额）、按比例结算、提交或回滚。
+# 配方、工位、品质、成功率属于业务，不写在这里。
+schema-version: 1
+module: tx
+
+ledger:
+  # 关闭后不注册 Ledger；TicketService 与 IdempotencyService 仍可用。
+  enabled: true
+  # automatic：登录时由账本自动恢复整份快照（默认，兼容旧行为）。
+  # business：不自动恢复，业务用 pending/findByBusinessKey/resume 接管，避免与业务 journal 重复返还。
+  recovery: automatic
+  journal:
+    # 事务快照落盘，崩溃后可查询与恢复；关闭后只剩内存回滚。
+    enabled: true
+    # sync：begin 返回前同步落盘，崩溃恢复最强，但会占用主线程。
+    # async：单线程后台写，查询与关服前会 flush；崩溃窗口可能丢失最近未落盘快照。
+    # 高流水业务若选择 async，应同时有业务 journal/幂等记录可重建，不能把 async 当默认。
+    mode: sync
+    # 相对路径落在 plugins/Octant 下，也可以填绝对路径。
+    directory: tx/journal
+
+ticket:
+  # 内存票据池上限；满了先清理过期票据，仍满则拒绝签发。
+  capacity: 1024
+
+idempotency:
+  # 跨重启幂等标记：claim → 发奖 → markDone；关闭后只在内存生效。
+  enabled: true
+  file: tx/idempotency.yml
+  # DONE 记录保留时长；<=0 表示立即清理。默认 7d，避免高流水业务永久堆积。
+  done-retention: 7d
+  # 后台清理间隔；启动时也会先清理一次。
+  purge-interval: 1h

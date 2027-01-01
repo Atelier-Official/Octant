@@ -1,0 +1,1174 @@
+# Octant 文本兼容语料 v1（200 条）
+#
+# 用途：TextCorpusTest 逐条编译并比对渲染结果，防止自研 MiniMessage 子集的解析行为漂移。
+# 覆盖文档 14 的全部标签类别、四种上下文、诊断码与旧版 & 颜色码。
+#
+# 字段：
+#   id          唯一标识：组字母 + 序号 + 简述
+#   context     SERVER / ITEM / GUI / UNTRUSTED
+#   input       模板原文（单引号字面量，反斜杠不转义；内嵌单引号写成两个）
+#   plain       期望纯文本（省略 = 只校验编译与诊断，不比对纯文本；\n 写法用双引号）
+#   diagnostics 期望诊断码列表，按出现顺序；省略 = 无诊断
+#   permissive  true = 以 strict=false 编译（不抛异常，校验诊断 + plain）；省略 = strict=true
+#   legacy      true = 启用 legacy-codes（& 颜色码转换）
+#
+# strict=true 且 diagnostics 非空时，断言 compile 抛出 TextException 且诊断码列表完全一致。
+
+# ── A 纯文本、转义与反斜杠（12 条）─────────────────────────────────────────────
+
+- id: A01-plain-cn
+  context: SERVER
+  input: '欢迎来到诸天承典'
+  plain: '欢迎来到诸天承典'
+
+- id: A02-plain-ascii-quotes
+  context: SERVER
+  input: 'Hello, "world"! ''single'' 123'
+  plain: 'Hello, "world"! ''single'' 123'
+
+- id: A03-plain-percent
+  context: SERVER
+  input: '价格：100% 免费'
+  plain: '价格：100% 免费'
+
+- id: A04-escape-tag
+  context: SERVER
+  input: '\<red>不是标签\</red>'
+  plain: '<red>不是标签</red>'
+
+- id: A05-escape-backslash
+  context: SERVER
+  input: '反斜杠 \\ 原样'
+  plain: '反斜杠 \ 原样'
+
+- id: A06-windows-path
+  context: SERVER
+  input: 'C:\Users\name\file.txt'
+  plain: 'C:\Users\name\file.txt'
+
+- id: A07-trailing-backslash
+  context: SERVER
+  input: '末尾反斜杠\'
+  plain: '末尾反斜杠\'
+
+- id: A08-non-escape-backslashes
+  context: SERVER
+  input: 'a\b\c'
+  plain: 'a\b\c'
+
+- id: A09-escape-before-tag
+  context: SERVER
+  input: '逃逸的尖括号：\<bold>'
+  plain: '逃逸的尖括号：<bold>'
+
+- id: A10-backslash-then-tag
+  context: SERVER
+  input: '\\<red>红</red>'
+  plain: '\红'
+
+- id: A11-brace-placeholder-literal
+  context: SERVER
+  input: '占位符 {player} 原样'
+  plain: '占位符 {player} 原样'
+
+- id: A12-percent-placeholder-literal
+  context: SERVER
+  input: '%papi_rank% 也原样'
+  plain: '%papi_rank% 也原样'
+
+# ── B 命名色与十六进制（20 条）────────────────────────────────────────────────
+
+- id: B01-red
+  context: SERVER
+  input: '<red>红</red>'
+  plain: '红'
+
+- id: B02-dark-blue
+  context: SERVER
+  input: '<dark_blue>深蓝</dark_blue>'
+  plain: '深蓝'
+
+- id: B03-dark-blue-hyphen
+  context: SERVER
+  input: '<dark-blue>深蓝</dark-blue>'
+  plain: '深蓝'
+
+- id: B04-gold
+  context: SERVER
+  input: '<gold>金</gold>'
+  plain: '金'
+
+- id: B05-yellow
+  context: SERVER
+  input: '<yellow>黄</yellow>'
+  plain: '黄'
+
+- id: B06-green
+  context: SERVER
+  input: '<green>绿</green>'
+  plain: '绿'
+
+- id: B07-aqua
+  context: SERVER
+  input: '<aqua>青</aqua>'
+  plain: '青'
+
+- id: B08-dark-red
+  context: SERVER
+  input: '<dark_red>暗红</dark_red>'
+  plain: '暗红'
+
+- id: B09-light-purple
+  context: SERVER
+  input: '<light_purple>紫</light_purple>'
+  plain: '紫'
+
+- id: B10-gray
+  context: SERVER
+  input: '<gray>灰</gray>'
+  plain: '灰'
+
+- id: B11-dark-gray
+  context: SERVER
+  input: '<dark_gray>深灰</dark_gray>'
+  plain: '深灰'
+
+- id: B12-white
+  context: SERVER
+  input: '<white>白</white>'
+  plain: '白'
+
+- id: B13-black
+  context: SERVER
+  input: '<black>黑</black>'
+  plain: '黑'
+
+- id: B14-hex-6
+  context: SERVER
+  input: '<#ff8800>橙</#ff8800>'
+  plain: '橙'
+
+- id: B15-hex-3
+  context: SERVER
+  input: '<#f0a>短十六进制</#f0a>'
+  plain: '短十六进制'
+
+- id: B16-color-named
+  context: SERVER
+  input: '<color:red>命名参数</color>'
+  plain: '命名参数'
+
+- id: B17-color-hex
+  context: SERVER
+  input: '<color:#00ff00>绿色参数</color>'
+  plain: '绿色参数'
+
+- id: B18-color-0x
+  context: SERVER
+  input: '<color:0x0000ff>蓝</color>'
+  plain: '蓝'
+
+- id: B19-uppercase-tag
+  context: SERVER
+  input: '<RED>大写标签</RED>'
+  plain: '大写标签'
+
+- id: B20-uppercase-hex
+  context: SERVER
+  input: '<#FF00FF>大写hex</#FF00FF>'
+  plain: '大写hex'
+
+# ── C 装饰与别名（16 条）──────────────────────────────────────────────────────
+
+- id: C01-bold
+  context: SERVER
+  input: '<bold>粗</bold>'
+  plain: '粗'
+
+- id: C02-bold-alias
+  context: SERVER
+  input: '<b>粗体</b>'
+  plain: '粗体'
+
+- id: C03-italic
+  context: SERVER
+  input: '<italic>斜</italic>'
+  plain: '斜'
+
+- id: C04-italic-alias
+  context: SERVER
+  input: '<i>斜体</i>'
+  plain: '斜体'
+
+- id: C05-underlined
+  context: SERVER
+  input: '<underlined>下划线</underlined>'
+  plain: '下划线'
+
+- id: C06-underlined-alias
+  context: SERVER
+  input: '<u>下划线</u>'
+  plain: '下划线'
+
+- id: C07-strikethrough
+  context: SERVER
+  input: '<strikethrough>删除线</strikethrough>'
+  plain: '删除线'
+
+- id: C08-strikethrough-alias
+  context: SERVER
+  input: '<st>删除线</st>'
+  plain: '删除线'
+
+- id: C09-obfuscated
+  context: SERVER
+  input: '<obfuscated>乱码</obfuscated>'
+  plain: '乱码'
+
+- id: C10-obfuscated-alias
+  context: SERVER
+  input: '<obf>乱码</obf>'
+  plain: '乱码'
+
+- id: C11-bold-italic-nested
+  context: SERVER
+  input: '<bold><italic>粗斜</italic></bold>'
+  plain: '粗斜'
+
+- id: C12-bold-red-nested
+  context: SERVER
+  input: '<bold>粗<red>红</red>粗</bold>'
+  plain: '粗红粗'
+
+- id: C13-bang-close
+  context: SERVER
+  input: '<bold>粗<!bold>不粗'
+  plain: '粗不粗'
+
+- id: C14-crossing-single
+  context: SERVER
+  input: '<bold><red>红</bold>尾'
+  plain: '红尾'
+
+- id: C15-red-bold-red
+  context: SERVER
+  input: '<red>红<bold>粗</bold>红</red>'
+  plain: '红粗红'
+
+- id: C16-triple-alias
+  context: SERVER
+  input: '<b><i><u>三连</u></i></b>'
+  plain: '三连'
+
+# ── D reset 与嵌套闭合（15 条）────────────────────────────────────────────────
+
+- id: D01-reset-after-red
+  context: SERVER
+  input: '<red>a<reset>b'
+  plain: 'ab'
+
+- id: D02-reset-after-nested
+  context: SERVER
+  input: '<bold><red>a<reset>b'
+  plain: 'ab'
+
+- id: D03-reset-after-gradient
+  context: SERVER
+  input: '<gradient:red:blue>a<reset>b'
+  plain: 'ab'
+
+- id: D04-reset-after-rainbow
+  context: SERVER
+  input: '<rainbow>a<reset>b'
+  plain: 'ab'
+
+- id: D05-close-then-plain
+  context: SERVER
+  input: '<red>a</red>b'
+  plain: 'ab'
+
+- id: D06-double-red
+  context: SERVER
+  input: '<red><red>a</red>b</red>'
+  plain: 'ab'
+
+- id: D07-crossing-red-blue
+  context: SERVER
+  input: '<red><blue>a</red>b'
+  plain: 'ab'
+
+- id: D08-extra-close
+  context: SERVER
+  input: '<bold>a</bold></bold>'
+  diagnostics: [TEXT001]
+  permissive: true
+  plain: 'a'
+
+- id: D09-close-without-open
+  context: SERVER
+  input: '</red>x'
+  diagnostics: [TEXT001]
+  permissive: true
+  plain: 'x'
+
+- id: D10-wrong-close-keeps-open
+  context: SERVER
+  input: '<red>a</bold>b'
+  diagnostics: [TEXT001, TEXT001]
+  permissive: true
+  plain: 'ab'
+
+- id: D11-crossing-bold-italic
+  context: SERVER
+  input: '<bold><italic>a</bold>b'
+  plain: 'ab'
+
+- id: D12-nested-close-inner-only
+  context: SERVER
+  input: '<red>内部<bold>粗体</bold>仍红</red>'
+  plain: '内部粗体仍红'
+
+- id: D13-reset-then-red
+  context: SERVER
+  input: '<reset><red>a</red>'
+  plain: 'a'
+
+- id: D14-reset-clears-frames
+  context: SERVER
+  input: '<bold><reset>a</bold>'
+  diagnostics: [TEXT001]
+  permissive: true
+  plain: 'a'
+
+- id: D15-reset-at-end
+  context: SERVER
+  input: '<red>a<reset>'
+  plain: 'a'
+
+# ── E 渐变（16 条）────────────────────────────────────────────────────────────
+
+- id: E01-gradient-basic
+  context: SERVER
+  input: '<gradient:red:blue>abc</gradient>'
+  plain: 'abc'
+
+- id: E02-gradient-hex
+  context: SERVER
+  input: '<gradient:#ff8800:#ff0000>灼烧</gradient>'
+  plain: '灼烧'
+
+- id: E03-gradient-phase
+  context: SERVER
+  input: '<gradient:red:blue:0.5>半程相位</gradient>'
+  plain: '半程相位'
+
+- id: E04-gradient-three
+  context: SERVER
+  input: '<gradient:red:green:blue>三色渐变</gradient>'
+  plain: '三色渐变'
+
+- id: E05-gradient-three-hex
+  context: SERVER
+  input: '<gradient:#000000:#ffffff:#000000>abc</gradient>'
+  plain: 'abc'
+
+- id: E06-gradient-single-char
+  context: SERVER
+  input: '<gradient:red:blue>单</gradient>'
+  plain: '单'
+
+- id: E07-gradient-empty
+  context: SERVER
+  input: '<gradient:red:blue></gradient>'
+  plain: ''
+
+- id: E08-gradient-with-bold
+  context: SERVER
+  input: '<gradient:red:blue>a<bold>b</bold>c</gradient>'
+  plain: 'abc'
+
+- id: E09-gradient-then-plain
+  context: SERVER
+  input: '<gradient:red:blue>a</gradient>普通'
+  plain: 'a普通'
+
+- id: E10-gradient-one-color
+  context: SERVER
+  input: '<gradient:red>缺色'
+  diagnostics: [TEXT005]
+  permissive: true
+  plain: '缺色'
+
+- id: E11-gradient-no-arg
+  context: SERVER
+  input: '<gradient>缺参'
+  diagnostics: [TEXT005]
+  permissive: true
+  plain: '缺参'
+
+- id: E12-gradient-four-colors
+  context: SERVER
+  input: '<gradient:red:blue:green:yellow>四色'
+  diagnostics: [TEXT005]
+  permissive: true
+  plain: '四色'
+
+- id: E13-gradient-bad-color
+  context: SERVER
+  input: '<gradient:red:notacolor>坏色'
+  diagnostics: [TEXT003]
+  permissive: true
+  plain: '坏色'
+
+- id: E14-gradient-bad-phase
+  context: SERVER
+  input: '<gradient:red:blue:1.5>坏相位'
+  diagnostics: [TEXT003]
+  permissive: true
+  plain: '坏相位'
+
+- id: E15-gradient-short-hex
+  context: SERVER
+  input: '<gradient:#f00:#00f>短色</gradient>'
+  plain: '短色'
+
+- id: E16-gradient-two-runs
+  context: SERVER
+  input: '<gradient:red:blue>a</gradient><gradient:blue:red>b</gradient>'
+  plain: 'ab'
+
+# ── F 彩虹（9 条）─────────────────────────────────────────────────────────────
+
+- id: F01-rainbow-basic
+  context: SERVER
+  input: '<rainbow>彩色</rainbow>'
+  plain: '彩色'
+
+- id: F02-rainbow-phase
+  context: SERVER
+  input: '<rainbow:2>相位</rainbow>'
+  plain: '相位'
+
+- id: F03-rainbow-reversed
+  context: SERVER
+  input: '<rainbow:!>反向</rainbow>'
+  plain: '反向'
+
+- id: F04-rainbow-reversed-phase
+  context: SERVER
+  input: '<rainbow:!0.5>反向半程</rainbow>'
+  plain: '反向半程'
+
+- id: F05-rainbow-empty-arg
+  context: SERVER
+  input: '<rainbow:>空参</rainbow>'
+  plain: '空参'
+
+- id: F06-rainbow-with-bold
+  context: SERVER
+  input: '<rainbow>a<b>b</b>c</rainbow>'
+  plain: 'abc'
+
+- id: F07-rainbow-too-many-args
+  context: SERVER
+  input: '<rainbow:a:b>太多'
+  diagnostics: [TEXT005]
+  permissive: true
+  plain: '太多'
+
+- id: F08-rainbow-bad-phase
+  context: SERVER
+  input: '<rainbow:abc>非数字</rainbow>'
+  diagnostics: [TEXT005]
+  permissive: true
+  plain: '非数字'
+
+- id: F09-rainbow-fraction-phase
+  context: SERVER
+  input: '<rainbow:0.25>四分之一</rainbow>'
+  plain: '四分之一'
+
+# ── G click 交互（20 条）──────────────────────────────────────────────────────
+
+- id: G01-click-run-command
+  context: SERVER
+  input: '<click:run_command:''/spawn''>回城</click>'
+  plain: '回城'
+
+- id: G02-click-suggest-command
+  context: SERVER
+  input: '<click:suggest_command:''/msg 小明 你好''>私聊</click>'
+  plain: '私聊'
+
+- id: G03-click-open-url-https
+  context: SERVER
+  input: '<click:open_url:''https://example.com/wiki''>官网</click>'
+  plain: '官网'
+
+- id: G04-click-open-url-http
+  context: SERVER
+  input: '<click:open_url:''http://example.com''>官网</click>'
+  plain: '官网'
+
+- id: G05-click-copy
+  context: SERVER
+  input: '<click:copy_to_clipboard:''copyme''>复制</click>'
+  plain: '复制'
+
+- id: G06-click-change-page
+  context: SERVER
+  input: '<click:change_page:2>第二页</click>'
+  plain: '第二页'
+
+- id: G07-click-colon-in-quotes
+  context: SERVER
+  input: '<click:run_command:''/say a:b:c''>冒号</click>'
+  plain: '冒号'
+
+- id: G08-click-inside-red
+  context: SERVER
+  input: '<red><click:run_command:''/spawn''>红字</click></red>'
+  plain: '红字'
+
+- id: G09-click-with-bold
+  context: SERVER
+  input: '<click:run_command:''/spawn''><bold>粗</bold></click>'
+  plain: '粗'
+
+- id: G10-click-nested
+  context: SERVER
+  input: '<click:run_command:''/a''><click:run_command:''/b''>x</click>y</click>'
+  plain: 'xy'
+
+- id: G11-click-unquoted
+  context: SERVER
+  input: '<click:run_command:/spawn>不带引号</click>'
+  plain: '不带引号'
+
+- id: G12-click-no-slash
+  context: SERVER
+  input: '<click:run_command:spawn>缺斜杠'
+  diagnostics: [TEXT004]
+  permissive: true
+  plain: '缺斜杠'
+
+- id: G13-click-ftp
+  context: SERVER
+  input: '<click:open_url:''ftp://example.com/x''>坏协议'
+  diagnostics: [TEXT009]
+  permissive: true
+  plain: '坏协议'
+
+- id: G14-click-bad-uri
+  context: SERVER
+  input: '<click:open_url:''https://exa mple.com''>非法URI'
+  diagnostics: [TEXT004]
+  permissive: true
+  plain: '非法URI'
+
+- id: G15-click-unknown-action
+  context: SERVER
+  input: '<click:teleport:''/x''>未知动作'
+  diagnostics: [TEXT004]
+  permissive: true
+  plain: '未知动作'
+
+- id: G16-click-missing-value
+  context: SERVER
+  input: '<click:run_command>少参数'
+  diagnostics: [TEXT005]
+  permissive: true
+  plain: '少参数'
+
+- id: G17-click-extra-value
+  context: SERVER
+  input: '<click:run_command:''/a'':extra>多参数'
+  diagnostics: [TEXT005]
+  permissive: true
+  plain: '多参数'
+
+- id: G18-click-url-unquoted
+  context: SERVER
+  input: '<click:open_url:https://example.com>未加引号'
+  diagnostics: [TEXT005]
+  permissive: true
+  plain: '未加引号'
+
+- id: G19-click-page-zero
+  context: SERVER
+  input: '<click:change_page:0>第零页'
+  diagnostics: [TEXT005]
+  permissive: true
+  plain: '第零页'
+
+- id: G20-click-uppercase-action
+  context: SERVER
+  input: '<click:CHANGE_PAGE:3>大写动作</click>'
+  plain: '大写动作'
+
+# ── H hover 悬停（9 条）───────────────────────────────────────────────────────
+
+- id: H01-hover-basic
+  context: SERVER
+  input: '<hover:show_text:''点击回主城''>回城</hover>'
+  plain: '回城'
+
+- id: H02-hover-spaces
+  context: SERVER
+  input: '<hover:show_text:''第一行 第二行''>悬停</hover>'
+  plain: '悬停'
+
+- id: H03-hover-colons
+  context: SERVER
+  input: '<hover:show_text:''a:b:c''>冒号悬停</hover>'
+  plain: '冒号悬停'
+
+- id: H04-hover-inside-red
+  context: SERVER
+  input: '<red><hover:show_text:''提示''>红</hover></red>'
+  plain: '红'
+
+- id: H05-hover-show-item
+  context: SERVER
+  input: '<hover:show_item:stone>不支持'
+  diagnostics: [TEXT004]
+  permissive: true
+  plain: '不支持'
+
+- id: H06-hover-missing-text
+  context: SERVER
+  input: '<hover:show_text>缺文本'
+  diagnostics: [TEXT005]
+  permissive: true
+  plain: '缺文本'
+
+- id: H07-hover-extra-arg
+  context: SERVER
+  input: '<hover:show_text:''a'':''b''>多参'
+  diagnostics: [TEXT005]
+  permissive: true
+  plain: '多参'
+
+- id: H08-hover-no-arg
+  context: SERVER
+  input: '<hover>缺参'
+  diagnostics: [TEXT005]
+  permissive: true
+  plain: '缺参'
+
+- id: H09-hover-then-plain
+  context: SERVER
+  input: '<hover:show_text:''提示''>a</hover>b'
+  plain: 'ab'
+
+# ── I key / lang / font / newline（16 条）─────────────────────────────────────
+
+- id: I01-key-jump
+  context: SERVER
+  input: '<key:key.jump>'
+
+- id: I02-key-inside-red
+  context: SERVER
+  input: '<red><key:key.jump></red>'
+
+- id: I03-key-extra-arg
+  context: SERVER
+  input: '<key:key.jump:extra>'
+  diagnostics: [TEXT005]
+  permissive: true
+  plain: ''
+
+- id: I04-key-no-arg
+  context: SERVER
+  input: '<key>'
+  diagnostics: [TEXT005]
+  permissive: true
+  plain: ''
+
+- id: I05-lang-stone
+  context: SERVER
+  input: '<lang:block.minecraft.stone>'
+
+- id: I06-lang-item
+  context: SERVER
+  input: '<lang:item.minecraft.diamond_sword>'
+
+- id: I07-lang-no-arg
+  context: SERVER
+  input: '<lang>'
+  diagnostics: [TEXT005]
+  permissive: true
+  plain: ''
+
+- id: I08-lang-extra-arg
+  context: SERVER
+  input: '<lang:a:b>'
+  diagnostics: [TEXT005]
+  permissive: true
+  plain: ''
+
+- id: I09-font-default
+  context: SERVER
+  input: '<font:minecraft:default>默认字体</font>'
+  plain: '默认字体'
+
+- id: I10-font-short
+  context: SERVER
+  input: '<font:uniform>统一字体</font>'
+  plain: '统一字体'
+
+- id: I11-font-no-arg
+  context: SERVER
+  input: '<font>缺字体'
+  diagnostics: [TEXT005]
+  permissive: true
+  plain: '缺字体'
+
+- id: I12-font-bad-key
+  context: SERVER
+  input: '<font:minecraft:bad font>坏字体'
+  diagnostics: [TEXT003]
+  permissive: true
+  plain: '坏字体'
+
+- id: I13-newline-tag
+  context: SERVER
+  input: '第一行<newline>第二行'
+  plain: "第一行\n第二行"
+
+- id: I14-br-tag
+  context: SERVER
+  input: '第一行<br>第二行'
+  plain: "第一行\n第二行"
+
+- id: I15-newline-only
+  context: SERVER
+  input: '<newline>'
+  plain: "\n"
+
+- id: I16-two-newlines
+  context: SERVER
+  input: 'a<newline><newline>b'
+  plain: "a\n\nb"
+
+# ── J GUI 上下文（8 条：颜色/装饰/渐变可用，click/hover 被拒）─────────────────
+
+- id: J01-gui-red
+  context: GUI
+  input: '<red>标题</red>'
+  plain: '标题'
+
+- id: J02-gui-bold-gold
+  context: GUI
+  input: '<bold><gold>菜单</gold></bold>'
+  plain: '菜单'
+
+- id: J03-gui-gradient
+  context: GUI
+  input: '<gradient:gold:yellow>称号</gradient>'
+  plain: '称号'
+
+- id: J04-gui-newline
+  context: GUI
+  input: '<newline>'
+  plain: "\n"
+
+- id: J05-gui-click-denied
+  context: GUI
+  input: '<click:run_command:''/x''>按钮'
+  diagnostics: [TEXT010]
+  permissive: true
+  plain: '按钮'
+
+- id: J06-gui-hover-denied
+  context: GUI
+  input: '<hover:show_text:''提示''>按钮'
+  diagnostics: [TEXT010]
+  permissive: true
+  plain: '按钮'
+
+- id: J07-gui-open-url-denied
+  context: GUI
+  input: '<click:open_url:''https://a.b''>链接'
+  diagnostics: [TEXT010]
+  permissive: true
+  plain: '链接'
+
+- id: J08-gui-rainbow
+  context: GUI
+  input: '<rainbow>彩</rainbow>'
+  plain: '彩'
+
+# ── K ITEM 上下文（7 条：交互标签允许，物品由服务端生成）─────────────────────
+
+- id: K01-item-red
+  context: ITEM
+  input: '<red>物品名</red>'
+  plain: '物品名'
+
+- id: K02-item-gradient
+  context: ITEM
+  input: '<gradient:#ff0000:#00ff00>品质</gradient>'
+  plain: '品质'
+
+- id: K03-item-italic
+  context: ITEM
+  input: '<italic>斜体说明</italic>'
+  plain: '斜体说明'
+
+- id: K04-item-click
+  context: ITEM
+  input: '<click:run_command:''/use''>使用</click>'
+  plain: '使用'
+
+- id: K05-item-hover
+  context: ITEM
+  input: '<hover:show_text:''提示''>说明</hover>'
+  plain: '说明'
+
+- id: K06-item-newline
+  context: ITEM
+  input: '<newline>'
+  plain: "\n"
+
+- id: K07-item-rainbow
+  context: ITEM
+  input: '<rainbow>霓虹</rainbow>'
+  plain: '霓虹'
+
+# ── L UNTRUSTED 上下文（10 条：原样输出，不解析任何标签）─────────────────────
+
+- id: L01-untrusted-red
+  context: UNTRUSTED
+  input: '<red>你好</red>'
+  plain: '<red>你好</red>'
+
+- id: L02-untrusted-click
+  context: UNTRUSTED
+  input: '<click:run_command:''/op me''>点我</click>'
+  plain: '<click:run_command:''/op me''>点我</click>'
+
+- id: L03-untrusted-bold
+  context: UNTRUSTED
+  input: '<bold>粗</bold>'
+  plain: '<bold>粗</bold>'
+
+- id: L04-untrusted-plain
+  context: UNTRUSTED
+  input: '普通文本'
+  plain: '普通文本'
+
+- id: L05-untrusted-gradient
+  context: UNTRUSTED
+  input: '<gradient:red:blue>渐变</gradient>'
+  plain: '<gradient:red:blue>渐变</gradient>'
+
+- id: L06-untrusted-placeholders
+  context: UNTRUSTED
+  input: '{player} 与 %papi_x%'
+  plain: '{player} 与 %papi_x%'
+
+- id: L07-untrusted-backslash
+  context: UNTRUSTED
+  input: '\<red>转义'
+  plain: '\<red>转义'
+
+- id: L08-untrusted-angle
+  context: UNTRUSTED
+  input: 'a < b'
+  plain: 'a < b'
+
+- id: L09-untrusted-empty
+  context: UNTRUSTED
+  input: ''
+  plain: ''
+
+- id: L10-untrusted-newline-tag
+  context: UNTRUSTED
+  input: '<newline>'
+  plain: '<newline>'
+
+# ── M 诊断码与错误路径（28 条，均为 permissive；strict 抛 TextException）──────
+
+- id: M01-unclosed-red
+  context: SERVER
+  input: '<red>未闭合'
+  diagnostics: [TEXT001]
+  permissive: true
+  plain: '未闭合'
+
+- id: M02-unclosed-nested
+  context: SERVER
+  input: '<bold><red>两层未闭合'
+  diagnostics: [TEXT001, TEXT001]
+  permissive: true
+  plain: '两层未闭合'
+
+- id: M03-missing-gt
+  context: SERVER
+  input: '<red'
+  diagnostics: [TEXT001]
+  permissive: true
+  plain: '<red'
+
+- id: M04-unknown-tag
+  context: SERVER
+  input: '<foo>未知'
+  diagnostics: [TEXT002]
+  permissive: true
+  plain: '<foo>未知'
+
+- id: M05-unknown-tag-with-arg
+  context: SERVER
+  input: '<unknown:arg>未知带参'
+  diagnostics: [TEXT002]
+  permissive: true
+  plain: '<unknown:arg>未知带参'
+
+- id: M06-empty-tag
+  context: SERVER
+  input: '<>空标签'
+  diagnostics: [TEXT002]
+  permissive: true
+  plain: '空标签'
+
+- id: M07-unknown-inside
+  context: SERVER
+  input: '<red>a<foo>b</red>'
+  diagnostics: [TEXT002]
+  permissive: true
+  plain: 'a<foo>b'
+
+- id: M08-color-bad-name
+  context: SERVER
+  input: '<color:notacolor>坏色'
+  diagnostics: [TEXT003]
+  permissive: true
+  plain: '坏色'
+
+- id: M09-hex-not-hex
+  context: SERVER
+  input: '<#gggggg>坏hex'
+  diagnostics: [TEXT003]
+  permissive: true
+  plain: '坏hex'
+
+- id: M10-hex-too-short
+  context: SERVER
+  input: '<#12345>短hex'
+  diagnostics: [TEXT003]
+  permissive: true
+  plain: '短hex'
+
+- id: M11-hex-too-long
+  context: SERVER
+  input: '<#1234567>长hex'
+  diagnostics: [TEXT003]
+  permissive: true
+  plain: '长hex'
+
+- id: M12-color-two-args
+  context: SERVER
+  input: '<color:red:blue>双参'
+  diagnostics: [TEXT005]
+  permissive: true
+  plain: '双参'
+
+- id: M13-gradient-no-arg
+  context: SERVER
+  input: '<gradient>零色'
+  diagnostics: [TEXT005]
+  permissive: true
+  plain: '零色'
+
+- id: M14-click-missing-value
+  context: SERVER
+  input: '<click:run_command>缺值'
+  diagnostics: [TEXT005]
+  permissive: true
+  plain: '缺值'
+
+- id: M15-click-unknown-action
+  context: SERVER
+  input: '<click:bad_action:''x''>坏动作'
+  diagnostics: [TEXT004]
+  permissive: true
+  plain: '坏动作'
+
+- id: M16-click-file-url
+  context: SERVER
+  input: '<click:open_url:''file:///etc/passwd''>本地文件'
+  diagnostics: [TEXT009]
+  permissive: true
+  plain: '本地文件'
+
+- id: M17-click-page-not-number
+  context: SERVER
+  input: '<click:change_page:abc>文字'
+  diagnostics: [TEXT005]
+  permissive: true
+  plain: '文字'
+
+- id: M18-hover-show-entity
+  context: SERVER
+  input: '<hover:show_entity:zombie>实体'
+  diagnostics: [TEXT004]
+  permissive: true
+  plain: '实体'
+
+- id: M19-key-two-args
+  context: SERVER
+  input: '<key:a:b>双键'
+  diagnostics: [TEXT005]
+  permissive: true
+  plain: '双键'
+
+- id: M20-lang-two-args
+  context: SERVER
+  input: '<lang:key:extra>双键'
+  diagnostics: [TEXT005]
+  permissive: true
+  plain: '双键'
+
+- id: M21-font-bad-key
+  context: SERVER
+  input: '<font:minecraft:Bad Name>坏字体'
+  diagnostics: [TEXT003]
+  permissive: true
+  plain: '坏字体'
+
+- id: M22-font-no-arg
+  context: SERVER
+  input: '<font>无字体参数'
+  diagnostics: [TEXT005]
+  permissive: true
+  plain: '无字体参数'
+
+- id: M23-quote-unclosed
+  context: SERVER
+  input: '<hover:show_text:''未闭合>文本'
+  diagnostics: [TEXT008]
+  permissive: true
+  plain: '<hover:show_text:''未闭合>文本'
+
+- id: M24-close-wrong-tag
+  context: SERVER
+  input: '<bold>a</it>'
+  diagnostics: [TEXT001, TEXT001]
+  permissive: true
+  plain: 'a'
+
+- id: M25-double-extra-close
+  context: SERVER
+  input: '<bold></bold></bold>'
+  diagnostics: [TEXT001]
+  permissive: true
+  plain: ''
+
+- id: M26-close-order-swapped
+  context: SERVER
+  input: '<b><i>a</b></i>'
+  diagnostics: [TEXT001]
+  permissive: true
+  plain: 'a'
+
+- id: M27-close-after-close
+  context: SERVER
+  input: '<red>a</red>b</red>'
+  diagnostics: [TEXT001]
+  permissive: true
+  plain: 'ab'
+
+- id: M28-close-after-reset
+  context: SERVER
+  input: '<red>a<reset>b</red>'
+  diagnostics: [TEXT001]
+  permissive: true
+  plain: 'ab'
+
+# ── N 旧版 & 颜色码（14 条）───────────────────────────────────────────────────
+
+- id: N01-legacy-green
+  context: SERVER
+  input: '&a绿色&r'
+  legacy: true
+  plain: '绿色'
+
+- id: N02-legacy-red
+  context: SERVER
+  input: '&c红色文字&r'
+  legacy: true
+  plain: '红色文字'
+
+- id: N03-legacy-bold
+  context: SERVER
+  input: '&l粗体&r'
+  legacy: true
+  plain: '粗体'
+
+- id: N04-legacy-italic
+  context: SERVER
+  input: '&o斜体&r'
+  legacy: true
+  plain: '斜体'
+
+- id: N05-legacy-underlined
+  context: SERVER
+  input: '&n下划线&r'
+  legacy: true
+  plain: '下划线'
+
+- id: N06-legacy-strikethrough
+  context: SERVER
+  input: '&m删除线&r'
+  legacy: true
+  plain: '删除线'
+
+- id: N07-legacy-obfuscated
+  context: SERVER
+  input: '&k乱码&r'
+  legacy: true
+  plain: '乱码'
+
+- id: N08-legacy-multiple-colors
+  context: SERVER
+  input: '&0黑&1深蓝&e黄&r'
+  legacy: true
+  plain: '黑深蓝黄'
+
+- id: N09-legacy-uppercase
+  context: SERVER
+  input: '&A大写码&R'
+  legacy: true
+  plain: '大写码'
+
+- id: N10-legacy-unknown-code
+  context: SERVER
+  input: '&z 未知码保留'
+  legacy: true
+  plain: '&z 未知码保留'
+
+- id: N11-legacy-hex-not-converted
+  context: SERVER
+  input: '&#ff0000 十六进制不转换'
+  legacy: true
+  plain: '&#ff0000 十六进制不转换'
+
+- id: N12-legacy-unclosed
+  context: SERVER
+  input: '&a没有复位'
+  legacy: true
+  diagnostics: [TEXT001]
+  permissive: true
+  plain: '没有复位'
+
+- id: N13-legacy-mixed-decorations
+  context: SERVER
+  input: '&b&l组合&r'
+  legacy: true
+  plain: '组合'
+
+- id: N14-legacy-off
+  context: SERVER
+  input: '&a不是标签'
+  plain: '&a不是标签'

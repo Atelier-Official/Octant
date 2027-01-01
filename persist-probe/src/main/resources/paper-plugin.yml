@@ -1,0 +1,13 @@
+# Paper 描述符：先于自身加载 Octant，并加入 Octant 的类加载器共享 API 类。
+name: PersistProbe
+version: '${version}'
+main: cc.wecraft.octant.probe.persist.PersistPlugin
+api-version: '1.21'
+description: Octant persistence drill probe
+authors: [wecraft]
+dependencies:
+  server:
+    Octant:
+      load: BEFORE
+      required: true
+      join-classpath: true

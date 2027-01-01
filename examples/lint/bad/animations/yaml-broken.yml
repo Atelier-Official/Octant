@@ -1,0 +1,13 @@
+schema-version: 1
+module: animation
+animations:
+  broken:
+    duration-ticks: 10
+    loop: true
+    loop: false
+    tracks:
+      scale:
+        - tick: 0
+          value: 1.0
+        - tick: 10
+          value: 2.0

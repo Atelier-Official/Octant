@@ -1,0 +1,6 @@
+schema-version: 1
+module: display
+
+# 同时存在的展示实体上限。超过后创建直接拒绝，不做淘汰。
+limits:
+  max-active: 128

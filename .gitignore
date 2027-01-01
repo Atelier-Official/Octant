@@ -1,0 +1,35 @@
+# 构建产物（Gradle 各模块 build/ 与根 build/）
+.gradle/
+build/
+# IDE
+.idea/
+*.iml
+
+# 运行期与测试环境：体积大、含第三方服务端 jar 与插件二进制，不进仓库
+/.runtime-test/
+/.scratch/
+/servercore/
+/plugins/
+# 第三方参照样本（NyaaWorks / NyaaEnchants 等），仅本机验收使用
+/datapack/
+/console.out
+/console.err
+
+# 根目录第三方残留（PlayerPoints 的 plugin.yml 解包产物，不属于 Octant，只留本机）
+/plugin.yml
+
+# 本地生成的选型说明与发行包归档（不随公开源码树分发）
+/dist/*/选型说明.md
+/dist/release/
+
+# Maven 发布产物（publishAllPublicationsToProjectRepoRepository 生成，本机/内网联调用）
+/repo/
+
+# 日志与系统文件
+*.log
+Thumbs.db
+.DS_Store
+
+# Python 字节码缓存（tools 门禁脚本）
+__pycache__/
+*.pyc

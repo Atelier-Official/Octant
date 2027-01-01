@@ -1,0 +1,120 @@
+name: Nightly Smoke
+
+on:
+  schedule:
+    # UTC 18:00 = Asia/Shanghai 次日 02:00
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: smoke (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: paper-1.21.11
+            server: paper
+            mc: "1.21.11"
+            java: "21"
+            core: mc1.21
+            platform: "line=v121 server=1.21.11 java=21 compat=false"
+            timeout: 30
+          - name: paper-26.3
+            server: paper
+            mc: "26.3"
+            java: "25"
+            core: mc26
+            platform: "line=v26 server=26.3 java=25 compat=true"
+            timeout: 30
+          - name: spigot-1.21.11
+            server: spigot
+            mc: "1.21.11"
+            java: "21"
+            core: mc1.21
+            platform: "line=v121 server=1.21.11 java=21 compat=false"
+            timeout: 60
+          - name: spigot-26.3
+            server: spigot
+            mc: "26.3"
+            java: "25"
+            core: mc26
+            platform: "line=v26 server=26.3 java=25 compat=true"
+            timeout: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Configure Gradle toolchains
+        run: |
+          mkdir -p "$HOME/.gradle"
+          echo "org.gradle.java.installations.fromEnv=JAVA_HOME_21_X64,JAVA_HOME_25_X64" >> "$HOME/.gradle/gradle.properties"
+
+      - name: Resolve Octant version
+        run: echo "OCTANT_VERSION=$(sed -n 's/^octantVersion=//p' gradle.properties | tr -d '\r')" >> "$GITHUB_ENV"
+
+      - name: Build distribution
+        run: ./gradlew build --console=plain
+
+      # Spigot 只能由官方 BuildTools 现场构建：首次约 5–15 分钟，之后由缓存复用。
+      - name: Cache Spigot build artifacts
+        if: matrix.server == 'spigot'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.octant-buildtools
+            .runtime-test/servers/spigot-${{ matrix.mc }}/server.jar
+          key: spigot-${{ matrix.mc }}-${{ runner.os }}-v1
+
+      - name: Fetch ${{ matrix.server }} ${{ matrix.mc }} server jar
+        run: |
+          export JAVA_HOME="$JAVA_HOME_${{ matrix.java }}_X64"
+          python3 tools/fetch-server.py --server ${{ matrix.server }} --version ${{ matrix.mc }} \
+            --out ".runtime-test/servers/${{ matrix.name }}/server.jar" \
+            --java "$JAVA_HOME/bin/java" --reuse
+
+      - name: Smoke boot (Octant + probe-beta)
+        run: |
+          python3 tools/nightly-smoke.py --name "${{ matrix.name }}" \
+            --server-jar ".runtime-test/servers/${{ matrix.name }}/server.jar" \
+            --core-jar "dist/${OCTANT_VERSION}/Octant-${OCTANT_VERSION}-${{ matrix.core }}.jar" \
+            --probe-jar "dist/${OCTANT_VERSION}/dev/probe-beta-${OCTANT_VERSION}.jar" \
+            --java "$JAVA_HOME_${{ matrix.java }}_X64/bin/java" \
+            --platform "${{ matrix.platform }}" \
+            --log ".runtime-test/nightly/${{ matrix.name }}.log"
+
+      - name: Downstream probe gate
+        run: python3 tools/verify-downstream-probe.py --logs ".runtime-test/nightly/${{ matrix.name }}.log" --expected 1
+
+      - name: Upload smoke log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-${{ matrix.name }}
+          path: .runtime-test/nightly/${{ matrix.name }}.log
+          if-no-files-found: warn
+          retention-days: 14

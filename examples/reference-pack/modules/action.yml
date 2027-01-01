@@ -1,0 +1,30 @@
+schema-version: 1
+module: action
+
+limits:
+  max-stages: 64
+  max-depth: 8
+  max-targets: 16
+  max-loops: 20
+
+defaults:
+  particle-count: 12
+  sound-volume: 1.0
+
+triggers:
+  left-click: true
+  right-click: true
+  right-click-entity: true
+  attack: true
+  block-break: true
+  block-place: true
+  item-break: true
+  consume: true
+  drop: true
+  pickup: true
+  swap-to-mainhand: true
+  swap-to-offhand: true
+  sneak: true
+  timer: true
+  damage: true
+  interact-block: true

@@ -1,0 +1,109 @@
+schema-version: 1
+module: animation
+
+animations:
+  warden_bulwark:
+    duration-ticks: 40
+    loop: false
+    priority: 10
+    tracks:
+      shield:
+        - tick: 0
+          value: 0.2
+          easing: linear
+        - tick: 15
+          value: 1.0
+          easing: ease-out
+        - tick: 30
+          value: 1.0
+          easing: linear
+        - tick: 40
+          value: 0.0
+          easing: ease-in
+      radius:
+        - tick: 0
+          value: 0.5
+          easing: linear
+        - tick: 20
+          value: 2.2
+          easing: ease-out
+        - tick: 40
+          value: 0.5
+          easing: ease-in-out
+      glow:
+        - tick: 0
+          value: 0.0
+          easing: linear
+        - tick: 20
+          value: 0.9
+          easing: ease-out
+        - tick: 40
+          value: 0.1
+          easing: ease-in
+  astral_meteor:
+    duration-ticks: 50
+    loop: false
+    priority: 20
+    tracks:
+      radius:
+        - tick: 0
+          value: 0.2
+          easing: ease-in
+        - tick: 30
+          value: 3.5
+          easing: linear
+        - tick: 50
+          value: 5.0
+          easing: linear
+      intensity:
+        - tick: 0
+          value: 0.0
+          easing: linear
+        - tick: 35
+          value: 1.0
+          easing: ease-out
+        - tick: 50
+          value: 0.2
+          easing: ease-in
+      height:
+        - tick: 0
+          value: 6.0
+          easing: linear
+        - tick: 30
+          value: 0.0
+          easing: linear
+        - tick: 50
+          value: 0.0
+          easing: linear
+  ranger_volley:
+    duration-ticks: 30
+    loop: false
+    priority: 15
+    tracks:
+      spread:
+        - tick: 0
+          value: 0.0
+          easing: ease-out
+        - tick: 10
+          value: 2.5
+          easing: linear
+        - tick: 30
+          value: 0.4
+          easing: ease-in-out
+      arc:
+        - tick: 0
+          value: 0.0
+          easing: ease-out
+        - tick: 15
+          value: 1.6
+          easing: ease-in
+        - tick: 30
+          value: 0.0
+          easing: linear
+      glow:
+        - tick: 0
+          value: 0.1
+          easing: linear
+        - tick: 30
+          value: 0.8
+          easing: ease-out

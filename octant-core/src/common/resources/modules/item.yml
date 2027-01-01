@@ -1,0 +1,20 @@
+# item 模块：统一物品源。
+#
+# 所有来源都按“插件存在且启用”自动装配；这里只做开关。
+# 关闭某个来源只会让对应 namespace 的 ItemRef 无法创建，
+# 不会影响原版物品和其他来源。
+schema-version: 1
+module: item
+
+sources:
+  vanilla: true
+  # 通用 PDC 识别；只识别常见 item_id/item/id 键，不负责创建。
+  custom: true
+  mmoitems: true
+  neigeitems: true
+  nexo: true
+  oraxen: true
+  itemsadder: true
+  craftengine: true
+  rpgitems: true
+  sxitem: true

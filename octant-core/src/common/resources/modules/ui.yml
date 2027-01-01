@@ -1,0 +1,15 @@
+# ui 模块配置。P3 基础版：原版容器后端 + 会话 + 点击节流 + 一次性聊天输入。
+schema-version: 1
+module: ui
+
+# 渲染后端。首版只实现 bukkit；packet 后端留给后续版本。
+backend: bukkit
+
+# 同一玩家的点击最小间隔（毫秒）。0 表示关闭节流。
+click-delay-ms: 100
+
+# 单个菜单允许的最大行数，1..6。超过在打开时拒绝。
+max-rows: 6
+
+# 聊天输入的等待秒数，最小 5 秒。
+chat-timeout-seconds: 60

@@ -1,0 +1,13 @@
+schema-version: 1
+manifest: bad_pack
+title: "Bad pack"
+items:
+  - id: badns:good_item
+    display-name: "好物品"
+    rarity: common
+  - id: badns:bad_texture
+    display-name: "坏贴图"
+    rarity: rare
+  - id: badns:no_alpha
+    display-name: "无透明"
+    rarity: uncommon

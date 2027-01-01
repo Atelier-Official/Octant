@@ -1,0 +1,29 @@
+# text 模块配置：控制自研 MiniMessage 子集的编译与缓存。
+# 本文件缺失时插件会释放默认值；升级时不会覆盖服主已改过的内容。
+schema-version: 1
+module: text
+
+# 语法错误是否阻断单条文案。true：抛出 TextException；false：降级渲染并保留诊断。
+strict: true
+
+# 是否把 &0-&f、&k-&o、&r 转成标签；默认关闭，避免与 <...> 混用时语义漂移。
+legacy-codes: false
+
+# AST 缓存条数；按“模板串+上下文”做键，0 表示关闭缓存。
+cache-size: 4096
+
+# 单条模板最大字符数；超限报 TEXT007。
+max-length: 4096
+
+# 标签最大嵌套层数；超限报 TEXT006。
+max-depth: 32
+
+# 玩家输入策略：P1 固定按纯文本处理，allow-tags 保留给后续版本。
+unsafe-input:
+  allow-tags: false
+  strip-interactive: true
+
+# 诊断日志级别；P1 预留，错误通过 TextException 与 diagnostics() 暴露。
+diagnostics:
+  log-level: warn
+  include-snippet: true

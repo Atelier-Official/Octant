@@ -1,0 +1,24 @@
+schema-version: 1
+
+modules:
+  kernel: true
+  config: true
+  data: true
+  text: true
+  action: true
+  ui: true
+  item: true
+  datapack: false
+  resourcepack: false
+  stat: false
+  craft: false
+  tx: false
+  work: false
+  economy: false
+  display: false
+  script: true
+  animation: true
+
+diagnostics:
+  command: true
+  log-module-states: true

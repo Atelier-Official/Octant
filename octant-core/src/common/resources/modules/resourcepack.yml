@@ -1,0 +1,23 @@
+# resourcepack 模块：资源包 ZIP 构建与 custom_model_data 编号分配。
+#
+# 本模块不替服主托管资源包，也不强制玩家下载；只输出可托管的 ZIP 与 SHA-1。
+# 1.21.4+ 推荐直接用 minecraft:item_model 组件；custom_model_data 留给旧资源包
+# 或第三方模型库。
+schema-version: 1
+module: resourcepack
+
+# 资源包 ZIP 输出目录，相对 Octant 数据目录。
+output-directory: resourcepacks
+
+model-data:
+  # 编号映射文件，相对 Octant 数据目录。
+  file: model-data.yml
+  # 分配范围；建议避开 0 与常见插件的低编号段。
+  min: 1000
+  max: 32000
+
+# v1 资产规范（docs/42-视觉规范.md）的字节预算；单贴图超过上限报
+# TEXTURE_TOO_LARGE，整包达到 80% 警告、超过上限报 PACK_TOO_LARGE。
+assets:
+  max-texture-bytes: 65536
+  max-pack-bytes: 8388608

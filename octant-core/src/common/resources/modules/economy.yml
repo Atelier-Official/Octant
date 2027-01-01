@@ -1,0 +1,18 @@
+# economy 模块：把 Vault / PlayerPoints 收进统一门面。
+#
+# 下游只需要 EconomyService，不再各自写 "找插件、试 Class.forName、判空" 的代码。
+# 所有方法主线程调用；没有可用后端时余额返回 0、扣款与入账返回失败，不抛异常。
+schema-version: 1
+module: economy
+
+providers:
+  # 按顺序选第一个可用的后端；列表未覆盖的后端排在末尾兜底。
+  # vault 一次只桥接一个经济实现，name 会显示真实后端（如 DreamPoints、PlayerPoints）。
+  preferred:
+    - vault
+    - playerpoints
+  # Vault 旧接口：覆盖 DreamPoints、PlayerPoints 的 Vault 层、CraftX 等所有实现
+  # net.milkbowl.vault.economy.Economy 的货币插件。
+  vault: true
+  # PlayerPoints 直连：点券是整数货币，通常需要独立于主货币单独扣。
+  playerpoints: true

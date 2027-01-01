@@ -1,0 +1,30 @@
+schema-version: 1
+module: action
+namespace: crosscheck
+
+skills:
+  known_item:
+    trigger:
+      type: right-click
+      item: badns:star
+    target: self
+    pipeline:
+      - give-item:
+          material: badns:blade
+          amount: 1
+  unknown_item:
+    trigger:
+      type: right-click
+      item: badns:ghost
+    target: self
+    pipeline:
+      - damage:
+          amount: 1
+  external_item:
+    trigger:
+      type: right-click
+      item: mmoitems:sword
+    target: self
+    pipeline:
+      - damage:
+          amount: 1

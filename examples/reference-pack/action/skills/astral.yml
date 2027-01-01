@@ -1,0 +1,71 @@
+schema-version: 1
+module: action
+namespace: astral
+
+skills:
+  # E：星火弹 —— 远程单体星火伤害，短冷却。
+  starfire:
+    display-name: 星火弹
+    description: 向射线方向释放一枚星火并造成伤害
+    trigger:
+      type: right-click
+      item: minecraft:blaze_rod
+      sneak: false
+    cost:
+      cooldown: 3s
+      energy: 18
+      permission: octant.reference.astral
+    target:
+      type: ray
+      range: 12
+      max-targets: 1
+    pipeline:
+      - sound:
+          key: entity.blaze.shoot
+          volume: 1.0
+          pitch: 1.2
+      - particle:
+          preset: astral-star
+      - damage:
+          amount: 8
+      - actionbar:
+          text: "星火命中 {target}"
+
+  # Q：陨星 —— 延迟 5t 后分三轮落在目标区域，能量不足或无目标时前置拒绝。
+  meteor:
+    display-name: 陨星
+    description: 在目标区域召唤陨星，连续三轮轰击并强化连击
+    trigger:
+      type: right-click
+      item: minecraft:blaze_rod
+      sneak: true
+    cost:
+      cooldown: 24s
+      energy: 60
+      permission: octant.reference.astral
+    target:
+      type: area
+      radius: 5
+      max-targets: 4
+    pipeline:
+      - require:
+          condition: "energy >= 20 && target_exists"
+          message: "星能或目标不足，无法召唤陨星"
+      - set-var:
+          name: combo
+          value: "level + 1"
+      - particle:
+          preset: astral-meteor
+      - delay:
+          duration: 5t
+      - repeat:
+          times: 3
+          interval: 10t
+          pipeline:
+            - damage:
+                amount: 5
+            - condition:
+                condition: "combo >= 2 && target_health_percent >= 0.5"
+                then:
+                  - damage:
+                      amount: 2

@@ -1,0 +1,15 @@
+# P0 探针 A：不携带 octant-api，运行期通过 join-classpath 共享 Octant 的类。
+name: ProbeAlpha
+version: '${version}'
+main: cc.wecraft.octant.probe.alpha.AlphaPlugin
+api-version: '1.21'
+description: Octant P0 class-sharing probe A
+authors: [wecraft]
+dependencies:
+  server:
+    Octant:
+      # 必须先于探针加载，保证 OctantPlugin.onLoad 已安装 API 静态入口。
+      load: BEFORE
+      required: true
+      # 关键：加入 Octant 的类加载器，而不是自带一份 octant-api。
+      join-classpath: true
