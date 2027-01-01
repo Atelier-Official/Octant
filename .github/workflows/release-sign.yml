@@ -28,10 +28,14 @@ jobs:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
       - name: Checkout workflow source
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Install cosign
-        uses: sigstore/cosign-installer@v3
+        uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3
+        with:
+          cosign-release: "v2.5.2"
 
       - name: Download published release assets
         run: |
@@ -46,6 +50,13 @@ jobs:
           set -euo pipefail
           cd release-assets
           sha256sum -c SHA256SUMS.txt
+
+      - name: Validate SBOM against CycloneDX 1.5 schema
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          python3 -m pip install --quiet --disable-pip-version-check 'jsonschema==4.26.0'
+          python3 tools/verify-sbom-schema.py --sbom "release-assets/Octant-${version}-sbom.cdx.json"
 
       - name: Sign checksums and SBOM with Sigstore keyless OIDC
         run: |
