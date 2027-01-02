@@ -1,0 +1,68 @@
+name: 缺陷报告
+description: 报告 Octant 框架、工具或发布物中的可复现问题
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。提交前请先搜索是否已有相同 Issue，并尽量附上脱敏后的日志。
+        安全漏洞请不要走公开 Issue，请按[安全策略](https://github.com/Atelier-Official/.github/blob/main/SECURITY.md)私密报告。
+  - type: input
+    id: octant-version
+    attributes:
+      label: Octant 版本与构件
+      description: 例如 1.4.0 / mc1.21.jar / octant-lint-1.4.0.jar
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 服务端与 Java 环境
+      description: 服务端类型与版本（Paper / Spigot / Purpur）、Java 版本、操作系统
+      placeholder: Paper 1.21.11, Java 21.0.6, Windows Server 2022
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 请写出最小复现路径（相关配置、技能片段或命令）
+      placeholder: |
+        1. 安装 ...
+        2. 执行 ...
+        3. 观察到 ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期行为
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为与日志
+      description: 请附上错误堆栈、相关 trace 或 /octant doctor 输出，并移除密码、密钥等敏感信息
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: reproducible
+    attributes:
+      label: 稳定复现程度
+      options:
+        - 每次都能复现
+        - 偶发（附频率或条件）
+        - 仅出现过一次
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 提交检查
+      options:
+        - label: 我已搜索现有 Issue，未找到相同问题
+          required: true
+        - label: 日志与配置已完成脱敏，不含数据库密码、密钥或玩家隐私
+          required: true

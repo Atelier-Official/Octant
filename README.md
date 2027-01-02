@@ -81,6 +81,18 @@
 
 ## 快速开始
 
+### 服主安装速查（v1.4.0）
+
+| 你的场景 | 需要下载 | 放到哪里 / 说明 |
+| --- | --- | --- |
+| Paper / Spigot 1.21.x 服（Java 21） | `Octant-1.4.0-mc1.21.jar` | 放入 `plugins/`；与 `mc26` **二选一** |
+| Paper / Spigot 26.x 服（Java 25） | `Octant-1.4.0-mc26.jar` | 放入 `plugins/`；与 `mc1.21` **二选一** |
+| 断网 / 离线服务器 | 另加 `Octant-1.4.0-libs.zip` | 放到 `plugins/Octant/offline-libs.zip`；可联网环境由服务端按需加载依赖 |
+| 开发下游插件 | `octant-api-1.4.0.jar`（及 `-sources` / `-javadoc`） | 仅 `compileOnly` 依赖 API；内核由服务端运行期提供 |
+| 校验发行物 | `SHA256SUMS.txt`、`Octant-1.4.0-sbom.cdx.json`、`.sigstore.json` | 按下方命令校验哈希、SBOM 与无密钥签名 |
+
+`octant-lint` / `octant-bench` 是纯 JVM 工具，用 `java -jar` 运行，**不要**放进 `plugins/`；`dev/` 探针只用于验收环境，Release 不附带。
+
 ### 直接使用（v1.4.0）
 
 仓库 [`dist/1.4.0/`](dist/1.4.0) 目录与 [GitHub Release v1.4.0](https://github.com/Atelier-Official/Octant/releases/tag/v1.4.0) 提供正式预构建产物、校验清单、SBOM、LICENSE 与 NOTICE；v1.3.0 作为上一版本保持冻结，公开 API 从 1.3.0 到 1.4.0 零变化：
@@ -131,7 +143,7 @@ python tools/verify-sbom-schema.py --sbom /path/to/Octant-1.4.0-sbom.cdx.json
 .\gradlew.bat build --console=plain
 ```
 
-构建结束后产物自动收集到 `dist/1.4.0/`；下游 starter 的构建方式：
+构建结束后产物自动收集到 `dist/<当前版本号>/`（由 `gradle.properties` 的 `octantVersion` 决定，例如 `dist/1.4.0/`）；下游 starter 的构建方式：
 
 ```bash
 ./gradlew :octant-api:publishAllPublicationsToProjectRepoRepository   # 发布 API 到 ./repo（本地 Maven 坐标仓库）
